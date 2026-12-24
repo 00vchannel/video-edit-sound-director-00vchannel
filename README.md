@@ -14,8 +14,6 @@ This open-source **Agent Skill** makes AI handle short-form game VFX, combat, an
 
 https://github.com/user-attachments/assets/ab12c19c-6910-4d66-8954-587bc8b75f2d
 
-*26s VFX showcase mixed from scratch using this skill: original audio stripped, 42 key actions spotted across 780 frames, 133 SFX layers from 58 local authorized recordings, and a new instrumental score (8.6/10 in independent blind review; video compressed to 720p for web preview with bit-exact original audio). Demo media is showcase-only and excluded from the repo's MIT license.*
-
 ---
 
 ## Install & Sanity Check
