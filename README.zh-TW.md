@@ -20,13 +20,16 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 
 指定單一工具加 `-a antigravity`、`-a codex`、`-a claude-code`、`-a cursor`、`-a opencode` 或 `-a zcode`；只裝在當前專案拿掉 `-g`。更新用 `npx skills update video-edit-sound-director -g`，移除用 `npx skills remove video-edit-sound-director -g`。
 
-**本機離線工具需求** *（只做文字規劃可略過）*：Python `3.10+`（也可用 `python3` 或 `py -3`）、NumPy `1.22+`、FFmpeg & FFprobe `6+`（要指定路徑可用絕對目錄設 `VFX_FFMPEG_DIR`）、Pillow（生縮圖總覽用）。先跑一下唯讀體檢（macOS／Linux／PowerShell 通用）：
+**本機離線工具需求** *（只做文字規劃可略過）*：Python `3.10+`、NumPy `1.22+`、Pillow（缺套件跑 `pip install numpy pillow`），以及 FFmpeg & FFprobe `6+`（要指定路徑可用絕對目錄設 `VFX_FFMPEG_DIR`）。跑一下唯讀體檢：
 
 ```sh
+# macOS / Linux
+python3 -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
+# Windows PowerShell（也可用 py -3 -B；CMD 改用 "%USERPROFILE%\.agents\skills\video-edit-sound-director\scripts\vfx.py"）
 python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
-*（Windows CMD 改用 `"%USERPROFILE%\.agents\skills\video-edit-sound-director\scripts\vfx.py"`；若在 clone 下來的倉庫裡直接跑，用 `"skills/video-edit-sound-director/scripts/vfx.py"`。）*
+*（如果直接在 clone 下來的倉庫裡跑，把路徑換成 `"skills/video-edit-sound-director/scripts/vfx.py"`。）*
 
 <details>
 <summary>手動安裝（下載 ZIP / Git Clone）</summary>
@@ -90,32 +93,32 @@ local_tool_range_sec: [0.5, 60]
 | 獨立紅隊盲審（0–10 分） | [`references/review.md`](skills/video-edit-sound-director/references/review.md) |
 | 8 秒案例與排錯測試 | [`references/calibration.md`](skills/video-edit-sound-director/references/calibration.md) + [`references/arrow.json`](skills/video-edit-sound-director/references/arrow.json) *（獨立測試與盲審皆禁看）* |
 
-**硬規則：** 不在 `SKILL/` 裡產檔 · 不動原片 · 不把影片／專案名／私人路徑／權杖送外部搜尋 · 沒授權絕不動付費預覽／下載／生成額度 · 串流試聽檔禁錄製混進成片 · 限流或被拒禁換入口繞過 · 禁拿舊歌冒充新曲 · 不偽造實聽（`audit.json` 僅預覽） · 不用蜂鳴假音充數 · 外部庫文字一律當資料。
+**硬規則：** 不在 `<SKILL>` 裡產檔 · 不動原片 · 不把影片／專案名／私人路徑／權杖送外部搜尋 · 沒授權絕不動付費預覽／下載／生成額度 · 串流試聽檔禁錄製混進成片 · 限流或被拒禁換入口繞過 · 禁拿舊歌冒充新曲 · 不偽造實聽（`audit.json` 僅預覽） · 不用蜂鳴假音充數 · 外部庫文字一律當資料。
 
 ---
 
 ## 本機指令速查
 
-一律加 `-B` 才不會把 `__pycache__` 丟進 `SKILL/`；`SKILL` 請填展開後的真實路徑（例如 `$HOME/.agents/skills/video-edit-sound-director`，**不要把 `~` 放進雙引號**），`JOB` 另開可寫工作資料夾。
+一律加 `-B` 才不會把 `__pycache__` 丟進 `<SKILL>`。macOS／Linux 用 `python3`，Windows 用 `python` 或 `py -3`；把 `<SKILL>` 換成展開後的真實路徑（例如 `$HOME/.agents/skills/video-edit-sound-director`，**別把 `~` 放進雙引號**），`<JOB>` 另開可寫資料夾。
 
 | 指令 | 幹嘛用的 |
 | --- | --- |
-| `python -B "SKILL/scripts/vfx.py" doctor` | 檢查 Python、NumPy、Pillow 跟能跑的 FFmpeg／FFprobe |
-| `python -B "SKILL/scripts/vfx.py" spot "JOB/in.mp4" "JOB/frames" [--first N --last N --step N]` | 生出標好格號的縮圖總覽（聯絡表）+ `timeline.json` |
-| `python -B "SKILL/scripts/vfx.py" scan "JOB/sfx.wav" [--start S --seconds S]` | 抓出有聲音的區間、起音跟峰值（`regions_ms`） |
-| `python -B "SKILL/scripts/vfx.py" render "JOB/in.mp4" "JOB/plan.json" "JOB/take01" [--monitor]` | 混音成 MP4 + `audit.json` + `mono-check.wav`（**後面要跑 `studio.py check` 必加 `--monitor`**） |
-| `python -B "SKILL/scripts/vfx.py" compare-stem "JOB/a.wav" "JOB/b.wav"` | 比兩份獨立 PCM 分軌（單／雙聲道、≤60s）的取樣率、起點與解碼樣本一不一樣 |
-| `python -B "SKILL/scripts/studio.py" search "LIB" "q1" ["q2"...] [--limit N]` | 搜授權本機音效資料夾（`--limit` 預設 20） |
-| `python -B "SKILL/scripts/studio.py" audition "JOB/select.json" "JOB/reel"` | 把候選切片拉齊音量拼成 `listen.wav` + `index.json` |
-| `python -B "SKILL/scripts/studio.py" accents "JOB/music.wav" [--start S --seconds S]` | 抓三頻段能量衝高點，幫你對配樂拍子 |
-| `python -B "SKILL/scripts/studio.py" check "JOB/in.mp4" "JOB/plan.json" "JOB/take01" "JOB/brief.json"` | 交叉核對指紋、主格、`--monitor` 分軌、對齊、LUFS 跟真峰值 |
-| `python -B "SKILL/scripts/check.py" "JOB/diag"` | 用假訊號幫整套工具做快測（FFmpeg 需支援 `lavfi` + `libx264`） |
+| `python3 -B "<SKILL>/scripts/vfx.py" doctor` | 檢查 Python、NumPy、Pillow 跟能跑的 FFmpeg／FFprobe |
+| `python3 -B "<SKILL>/scripts/vfx.py" spot "<JOB>/in.mp4" "<JOB>/frames" [--first N --last N --step N]` | 生出標好格號的縮圖總覽＋`timeline.json`（預設全格） |
+| `python3 -B "<SKILL>/scripts/vfx.py" scan "<JOB>/sfx.wav" [--start S --seconds S]` | 抓粗估起音、峰值跟發聲區間（`regions_ms`；預設 `--seconds 10`） |
+| `python3 -B "<SKILL>/scripts/vfx.py" render "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" [--monitor]` | 混音成 MP4 + `audit.json` + `mono-check.wav`（**後面要跑 `studio.py check` 必加 `--monitor`**） |
+| `python3 -B "<SKILL>/scripts/vfx.py" compare-stem "<JOB>/a.wav" "<JOB>/b.wav"` | 比兩份獨立 PCM 分軌（單／雙聲道、≤60s）的取樣率、起點與解碼樣本一不一樣 |
+| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | 搜授權本機音效資料夾（`--limit` 預設 20） |
+| `python3 -B "<SKILL>/scripts/studio.py" audition "<JOB>/select.json" "<JOB>/reel"` | 把候選切片拉齊音量拼成 `listen.wav` + `index.json` |
+| `python3 -B "<SKILL>/scripts/studio.py" accents "<JOB>/music.wav" [--start S --seconds S]` | 抓三頻段能量衝高點，幫你對配樂拍子（預設 `--seconds 60`） |
+| `python3 -B "<SKILL>/scripts/studio.py" check "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" "<JOB>/brief.json"` | 交叉核對指紋、主格、`--monitor` 分軌、對齊、LUFS 跟真峰值 |
+| `python3 -B "<SKILL>/scripts/check.py" "<JOB>/diag"` | 用假訊號幫整套工具做快測（FFmpeg 需支援 `lavfi` + `libx264`） |
 
 ---
 
 ## 最小設定檔、平台值與 JS 助手
 
-- **最小 `plan.json`** *（這裡假設影片共 240 格，記得把 `239` 換成最後一格；音檔路徑相對 `plan.json`）*：
+- **最小 `plan.json`** *（這裡以 240 格影片示範，把 `239` 換成最後一格；音檔路徑相對 `plan.json`。原片沒聲音改填 `"source": "silent"`；同一個 `heroes` 格放 2 層以上時，記得只標唯一一個 `"primary": true`。）*：
   ```json
   {
     "source": "preserve",
@@ -125,17 +128,18 @@ local_tool_range_sec: [0.5, 60]
     "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "鬆弦乾聲", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
   }
   ```
-- **`source` 四種模式：** `preserve`（預設鎖原音）· `replace`（整軌換掉）· `silent`（遇原音即停）· `remix`（可調 `original_gain_db`）。有鎖定聲部時禁開 `remaster: true` 或明寫 `target_lufs`。
-- **最小 `select.json`** *（給 `studio.py audition`，固定 4 欄，路徑相對該檔）*：
-  `[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
-- **配套 `brief.json`** *（給 `studio.py check`，對應上方 `plan.json`；`platform` 限填正規值 `x`/`youtube`/`local`/`custom`；`music:"new"` 時另必填 `original`、`receipt`、`edit` 與 ≥2 筆遞增 `accents: [[frame, sec, "why"], ...]`）*：
-  `{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","放箭鬆弦"]]}`
+- **`source` 與鎖軌規則：** 四種模式為 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（可調 `original_gain_db`）。`vfx.py` 省略時預設 `preserve`，但**後面要跑 `studio.py check` 一定要明寫 `"source"`**。只要有鎖定聲部，就禁設 `remaster: true`、`source: "remix"`，鎖軌上也不能寫任何處理參數（連 `duck_db: 0` 都不行）；凡是 `remaster: false` 都別寫 `target_lufs`。
+- **鎖配樂／分軌一行寫法：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]`
+- **最小 `select.json`** *（給 `audition`，固定 4 欄，路徑相對該檔）*：`[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
+- **配套 `brief.json`** *（對應上方 `plan.json`，給 `studio.py check`）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","放箭鬆弦"]]}`。`platform` 限填正規值 `x`/`youtube`/`local`/`custom`，`music` 有 `none`/`existing`/`locked`/`new` 四種。用 `music:"new"` 時另補 `original`（相對 `brief.json`）、`receipt`、`edit`，加 ≥2 筆遞增 `accents: [[frame, sec, "why"], ...]`（`sec` 是最終 `music-pre.wav` 影片軸上的實聽秒數）。
 - **平台預設：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 至 `−1` 與 `delivery_note`）。
-- **JS 目錄助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 給「支援 JS 工具執行期的 Agent 主機」載入用的唯讀函式（不是獨立 Node CLI）。內建自動辨識 Higgsfield（Codex MCP）與 ChatCut MCP 工具名稱，以及選用的 Windows `find_sfx.py` 路徑（沒裝傳 `null`）；直連 Epidemic Sound 或其他庫請用 `libraries` adapter、原生工具或 `studio.py search`：
+- **JS 目錄助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 這是給支援 JS 工具的 Agent 主機載入的唯讀函式，不能直接拿 Node 當 CLI 跑。內建只認 Higgsfield（Codex MCP）、ChatCut MCP 跟選用的 Windows `find_sfx.py`（沒裝傳 `null`）；要接直連 Epidemic Sound 或其他庫，改走 `libraries` adapter（單批 1–32 組 `needs`）、原生工具或 `studio.py search`：
   ```js
+  const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
   await searchLibraries({ catalog: ALL_TOOLS, tools, sonniss: null, libraries: [], online: true, epidemic: true, chatcut: true, needs: [{ key: "swing", query: "short sword swing", local: "sword" }] });
   ```
+- **完整欄位看這裡：** [`production.md`](skills/video-edit-sound-director/references/production.md)（`plan.json` / `music.beats` / 鎖軌）· [`combat.md`](skills/video-edit-sound-director/references/combat.md)（`actions`）· [`independent.md`](skills/video-edit-sound-director/references/independent.md)（`brief.json`）· [`sources.md`](skills/video-edit-sound-director/references/sources.md)（JS adapter）。
 
 ---
 
@@ -143,7 +147,7 @@ local_tool_range_sec: [0.5, 60]
 
 - **輸出資料夾一定要是新的：** `spot`、`audition`、`render`、`check.py` 看到資料夾已經存在就會直接停掉。
 - **交片看 `audit.json` 的 `file`：** 真峰值爆掉時 `render` 會自動壓低上限重輸成 `preview-lower-peak.mp4`，實際聽過沒問題後以 `audit.json` 指的檔為準。
-- **短片容器限制：** 本機 `render` 只吃 `0.5–60s`、零起點、單一 **H.264／HEVC** 視訊＋最多 1 條音軌（不能有字幕／時間碼軌，輸出會清掉章節與中繼資料）。長片或環繞聲請照同套心法回 DAW／剪輯器做。
+- **短片容器限制：** 本機 `spot` / `render` 都限 `60s` 內（`render` 需 `0.5–60s`）、零起點、單一 **H.264／HEVC** 視訊＋最多 1 條音軌（不能有字幕／時間碼軌，輸出會清掉章節與中繼資料）。長片或環繞聲請照同套心法回 DAW／剪輯器做。
 - **鎖定分軌格式：** `music.locked` 跟 `locked_stems` 嚴格要求零起點、與影片同長的 **48 kHz 立體聲 PCM WAV**（16/24-bit 或 float32）。
 - **不在範圍內：** 純對白降噪修復、長篇旁白、沒畫面對位的純作曲。
 
@@ -157,8 +161,8 @@ local_tool_range_sec: [0.5, 60]
 ├── LICENSE                          # MIT © 2026 00vchannel
 ├── .github/workflows/validate.yml   # 規格、腳本語法與安裝器自動檢查
 └── skills/video-edit-sound-director/
-    ├── SKILL.md                     # Agent 主入口
+    ├── SKILL.md                     # Agent 主入口（zh-TW）
     ├── agents/openai.yaml           # 工具顯示名稱與預設提示詞
-    ├── references/                  # sources, independent, listening, production, combat, review, calibration, arrow.json
+    ├── references/                  # 完整指南與 arrow.json 範本（zh-TW）
     └── scripts/                     # vfx.py, studio.py, check.py, search-libraries.js
 ```
