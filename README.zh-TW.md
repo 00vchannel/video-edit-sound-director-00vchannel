@@ -8,7 +8,7 @@
 
 幫遊戲特效配音，結果每一拳聽起來都像慢半拍？通常不是你手慢，是因為畫面上最亮的閃白只是「結果」，不是動作真正開始的那一格。
 
-這套開源 **Agent Skill** 讓 AI 照真正音效師的做法幫短片配音：先一格一格找起因、把能連的音效庫一起搜完、拉齊音量真的試聽、本機混音，最後聽過才交件。*（只含流程與本機小工具——影片跟有授權的音檔要自備，裡面沒有版權音效、配樂或模型權重。）*
+這套開源 **Agent Skill** 讓 AI 照真正音效師的做法處理遊戲特效、打鬥與預告短片配音：先一格一格找起因、把能連的音效庫一起搜完、拉齊音量真的試聽、本機混音，最後聽過才交件。*（只含流程與本機小工具——影片跟有授權的音檔要自備，裡面沒有版權音效、配樂或模型權重。）*
 
 ---
 
@@ -29,7 +29,7 @@ python3 -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" docto
 python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
-*（如果直接在 clone 下來的倉庫裡跑，把路徑換成 `"skills/video-edit-sound-director/scripts/vfx.py"`。）*
+*（單獨裝在專案裡用 `".agents/skills/video-edit-sound-director/scripts/vfx.py"`；在 clone 下來的倉庫裡用 `"skills/video-edit-sound-director/scripts/vfx.py"`。要跑 `spot` 請確認回傳 `"pillow_for_spot": true`。）*
 
 <details>
 <summary>手動安裝（下載 ZIP / Git Clone）</summary>
@@ -41,6 +41,16 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 - Cursor / Claude Code / ZCode：`~/.cursor/skills/video-edit-sound-director`、`~/.claude/skills/video-edit-sound-director`、`~/.zcode/skills/video-edit-sound-director`
 
 </details>
+
+---
+
+## 音效庫跟素材怎麼交給 AI？
+
+不用繁瑣匯入，照你手邊有的東西跟 AI 講就好：
+
+- **自己電腦裡有一整個音效資料夾：** 直接在提示詞告訴 AI 資料夾路徑（例如「我的音效庫在 `D:\MySFX`」或 `./sfx`）。為了隱私，AI 不會自己亂翻整顆硬碟、家目錄或下載資料夾。你不用手動一個個挑檔——AI 會遞迴掃 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，自己試聽再剪出最對味的片段*（清楚的資料夾或檔名像 `bow_snap.wav` 會比 `001.wav` 好搜很多）*。
+- **有接線上插件或音效搜尋技能：** 不用每次特別點名！AI 會自動抓目前連上的庫（Epidemic Sound、Higgsfield、ChatCut、`sonniss-sfx-finder`）同輪一起比——除非你想限定只用本機、只用某一家，或不准動用付費額度才需要講。
+- **有自己的影片或配樂檔：** 直接把影片路徑（想跟著配樂對拍就再補音樂檔路徑，或講「保留原音」）一起給它就好。
 
 ---
 
@@ -60,7 +70,7 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 ## 直接抄的提示詞
 
-- **完整特效＋配樂：** `用 video-edit-sound-director 幫 clip.mp4 配音：先逐格找動作、同輪搜我目前可用的授權音效庫並試聽挑檔，有需要就幫無人聲配樂對拍讓位，輸出新 MP4 並告訴我你實際聽了哪些段。`
+- **完整特效＋本機音效庫：** `用 video-edit-sound-director 幫 clip.mp4 配音，我的本機音效資料夾在 ./sfx（有連其他授權音效庫也一起搜）。先逐格找動作並試聽挑檔，有給 bgm.wav 就對拍讓位，輸出新 MP4 並告訴我你實際聽了哪些段。`
 - **打鬥片段：** `用 video-edit-sound-director 處理 fight.mp4：先逐格分清揮空、格擋、彈反、命中跟落地，打擊緊貼接觸格別硬吸鼓點，並檢查單聲道清不清楚。`
 - **只補一聲：** `用 video-edit-sound-director 處理 ui.mp4：原音完全保留（source: "preserve"）、不重做母帶，只在按鈕亮起那格加一聲確認音。`
 - **鎖配樂只換一層：** `用 video-edit-sound-director 處理 beam.mp4：鎖住 approved-score.wav（music.locked: true）跟 shared-effects.wav（locked_stems），只換掉光束層並確認原分軌沒被改到。`
@@ -74,8 +84,8 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 skill_id: video-edit-sound-director
 entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
-docs_lang: zh-TW # 回覆跟隨使用者對話語言（註：review.md 紅隊報告條款預設繁中）
-cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / fail-closed (Stopped: ...); check.py: plain-text diagnostics"
+docs_lang: zh-TW # 回覆跟隨使用者對話語言（註：review.md 紅隊報告條款指定繁中）
+cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
 trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
@@ -108,7 +118,7 @@ local_tool_range_sec: [0.5, 60]
 | `python3 -B "<SKILL>/scripts/vfx.py" scan "<JOB>/sfx.wav" [--start S --seconds S]` | 抓粗估起音、峰值跟發聲區間（`regions_ms`；預設 `--seconds 10`） |
 | `python3 -B "<SKILL>/scripts/vfx.py" render "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" [--monitor]` | 混音成 MP4 + `audit.json` + `mono-check.wav`（**後面要跑 `studio.py check` 必加 `--monitor`**） |
 | `python3 -B "<SKILL>/scripts/vfx.py" compare-stem "<JOB>/a.wav" "<JOB>/b.wav"` | 比兩份獨立 PCM 分軌（單／雙聲道、≤60s）的取樣率、起點與解碼樣本一不一樣 |
-| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | 搜授權本機音效資料夾（`--limit` 預設 20） |
+| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | 搜授權本機音效資料夾（`--limit` 1–100，預設 20） |
 | `python3 -B "<SKILL>/scripts/studio.py" audition "<JOB>/select.json" "<JOB>/reel"` | 把候選切片拉齊音量拼成 `listen.wav` + `index.json` |
 | `python3 -B "<SKILL>/scripts/studio.py" accents "<JOB>/music.wav" [--start S --seconds S]` | 抓三頻段能量衝高點，幫你對配樂拍子（預設 `--seconds 60`） |
 | `python3 -B "<SKILL>/scripts/studio.py" check "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" "<JOB>/brief.json"` | 交叉核對指紋、主格、`--monitor` 分軌、對齊、LUFS 跟真峰值 |
@@ -129,11 +139,11 @@ local_tool_range_sec: [0.5, 60]
   }
   ```
 - **`source` 與鎖軌規則：** 四種模式為 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（可調 `original_gain_db`）。`vfx.py` 省略時預設 `preserve`，但**後面要跑 `studio.py check` 一定要明寫 `"source"`**。只要有鎖定聲部，就禁設 `remaster: true`、`source: "remix"`，鎖軌上也不能寫任何處理參數（連 `duck_db: 0` 都不行）；凡是 `remaster: false` 都別寫 `target_lufs`。
-- **鎖配樂／分軌一行寫法：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]`
+- **鎖配樂／分軌一行寫法：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *（原片如果已經混進這些音樂或舊聲音，記得把 `"source"` 改成 `"replace"`——無聲原片用 `"silent"`——才不會重疊爆掉）*。
 - **最小 `select.json`** *（給 `audition`，固定 4 欄，路徑相對該檔）*：`[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
 - **配套 `brief.json`** *（對應上方 `plan.json`，給 `studio.py check`）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","放箭鬆弦"]]}`。`platform` 限填正規值 `x`/`youtube`/`local`/`custom`，`music` 有 `none`/`existing`/`locked`/`new` 四種。用 `music:"new"` 時另補 `original`（相對 `brief.json`）、`receipt`、`edit`，加 ≥2 筆遞增 `accents: [[frame, sec, "why"], ...]`（`sec` 是最終 `music-pre.wav` 影片軸上的實聽秒數）。
 - **平台預設：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 至 `−1` 與 `delivery_note`）。
-- **JS 目錄助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 這是給支援 JS 工具的 Agent 主機載入的唯讀函式，不能直接拿 Node 當 CLI 跑。內建只認 Higgsfield（Codex MCP）、ChatCut MCP 跟選用的 Windows `find_sfx.py`（沒裝傳 `null`）；要接直連 Epidemic Sound 或其他庫，改走 `libraries` adapter（單批 1–32 組 `needs`）、原生工具或 `studio.py search`：
+- **JS 目錄助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 給支援 JS 工具的 Agent 主機載入的唯讀函式，不能直接拿 Node 當 CLI 跑。`inspect: true` 會通用掃整個工具目錄找候選，但**內建能直接查**的只有 Higgsfield（Codex MCP）、ChatCut MCP 跟手動傳入的 Windows `find_sfx.py`（沒裝傳 `null`）；要接直連 Epidemic Sound 或其他庫，改走 `libraries` adapter、原生工具或 `studio.py search`（每次搜尋限 `1–32` 組 `needs`）：
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
@@ -147,7 +157,7 @@ local_tool_range_sec: [0.5, 60]
 
 - **輸出資料夾一定要是新的：** `spot`、`audition`、`render`、`check.py` 看到資料夾已經存在就會直接停掉。
 - **交片看 `audit.json` 的 `file`：** 真峰值爆掉時 `render` 會自動壓低上限重輸成 `preview-lower-peak.mp4`，實際聽過沒問題後以 `audit.json` 指的檔為準。
-- **短片容器限制：** 本機 `spot` / `render` 都限 `60s` 內（`render` 需 `0.5–60s`）、零起點、單一 **H.264／HEVC** 視訊＋最多 1 條音軌（不能有字幕／時間碼軌，輸出會清掉章節與中繼資料）。長片或環繞聲請照同套心法回 DAW／剪輯器做。
+- **短片容器限制：** `spot` 限 `≤60s`。`render` 另限 `0.5–60s`、零起點、單一 **H.264／HEVC** 視訊＋最多 1 條音軌（不能有字幕／時間碼軌，輸出會清掉章節與中繼資料；`preserve`/`remix` 原音限零起點單／雙聲道且不長於影片）。長片或環繞聲請照同套心法回 DAW／剪輯器做。
 - **鎖定分軌格式：** `music.locked` 跟 `locked_stems` 嚴格要求零起點、與影片同長的 **48 kHz 立體聲 PCM WAV**（16/24-bit 或 float32）。
 - **不在範圍內：** 純對白降噪修復、長篇旁白、沒畫面對位的純作曲。
 

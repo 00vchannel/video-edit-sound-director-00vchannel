@@ -8,7 +8,7 @@
 
 ゲームの技動画に効果音をつけたら、なんか全部ちょっと遅れて聞こえる…ってことない？だいたい「光った結果のフレーム」に合わせてて、本当に起きた瞬間を外してるだけ。
 
-このオープンソース **Agent Skill** は、AI に本物の効果音制作の段取りを教えるセット。全フレーム見て原因を拾う → 使える音源をまとめて検索 → ちゃんと試聴 → ローカルでミックス → 聴き直して納品、まで一気に回せる。*（手順とローカル補助ツールだけ。動画と利用権のある音は自前で用意してね。著作権つきの効果音・BGM・モデル重みは一切なし。）*
+このオープンソース **Agent Skill** は、短尺のゲーム VFX・バトル・トレーラー向けに本物の効果音制作の段取りを AI に教えるセット。全フレーム見て原因を拾う → 使える音源をまとめて検索 → ちゃんと試聴 → ローカルでミックス → 聴き直して納品、まで一気に回せる。*（手順とローカル補助ツールだけ。動画と利用権のある音は自前で用意してね。著作権つきの効果音・BGM・モデル重みは一切なし。）*
 
 ---
 
@@ -29,7 +29,7 @@ python3 -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" docto
 python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
-*（クローン直下で動かすならパスを `"skills/video-edit-sound-director/scripts/vfx.py"` に差し替える。）*
+*（`-g` なしのプロジェクト導入は `".agents/skills/video-edit-sound-director/scripts/vfx.py"`、クローン直下は `"skills/video-edit-sound-director/scripts/vfx.py"`。`spot` を使うなら `"pillow_for_spot": true` を確認。）*
 
 <details>
 <summary>手動で入れる（ZIP / Git クローン）</summary>
@@ -44,6 +44,16 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 ---
 
+## 手持ちの音源・素材を AI に渡すには？
+
+面倒なインポート作業はなし。手持ちの環境に合わせて伝えるだけで OK：
+
+- **PC に効果音フォルダがある場合：** プロンプトでフォルダのパスを教えるだけ（例：`手元の効果音は D:\MySFX にあるよ` や `./sfx`）。プライバシー保護のため、AI はドライブ全体やホーム／ダウンロードを勝手にスキャンしない。手動で 1 本ずつ選ぶ必要はなく、AI が `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` を再帰検索して試聴・切り出しまでやる*（`001.wav` より `bow_snap.wav` みたいに内容が分かる名前だと探しやすくなる）*。
+- **オンラインプラグインや検索スキルを連携済みの場合：** 毎回名前を指定しなくて OK。AI が連携中のライブラリ（Epidemic Sound・Higgsfield・ChatCut・`sonniss-sfx-finder`）を自動で拾って同じターンで比較する。ローカル限定にしたい・有料枠を使いたくない時だけ伝えよう。
+- **動画や使いたい BGM がある場合：** 動画のパス（拍合わせしたい曲があれば BGM ファイルのパスも、元音声を残すならその旨）をそのまま渡せば OK。
+
+---
+
 ## ざっくり流れ
 
 ```text
@@ -52,7 +62,7 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
 - **音のタイプで合わせ方を変える：** 打撃・弦は `attack`、風切りは `peak`、持続エネルギーは `start`。
-- **1 つの音源に縛られない：** 今使える権限つきライブラリ（Epidemic Sound・Sonniss・ChatCut・ローカルフォルダ）を同じターンで比較。内蔵アダプタ・ネイティブツール・`studio.py search` を使い分ける。
+- **1 つの音源に縛られない：** 今使える利用権のあるライブラリ（Epidemic Sound・Sonniss・ChatCut・ローカルフォルダ）を同じターンで比較。内蔵アダプタ・ネイティブツール・`studio.py search` を使い分ける。
 - **触らない音はロック：** `preserve`・`music.locked`・`locked_stems` で OK 済みのトラックを無傷で守る。
 - **ごまかし無し：** `audit.json` と `mono-check.wav` はズレ・音割れ・位相崩れを弾くためのもの。耳での確認は飛ばさない。
 
@@ -60,7 +70,7 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 ## コピペで使えるプロンプト
 
-- **VFX フル制作＋BGM：** `video-edit-sound-director で clip.mp4 に効果音をつけて。全フレーム確認→使える権限つき音源を同じターンで横断検索＆試聴→必要ならインスト BGM も拍合わせ＆ダッキングして新しい MP4 を書き出し、実際に聴いた箇所も教えて。`
+- **VFX フル制作＋手元フォルダ：** `video-edit-sound-director で clip.mp4 に効果音をつけて。手元の効果音フォルダは ./sfx（連携中の利用権のある音源もまとめて検索して）。全フレーム確認→試聴して選定、bgm.wav を渡したら拍合わせ＆ダッキングもして新しい MP4 を書き出し、実際に聴いた箇所も教えて。`
 - **バトル動画：** `video-edit-sound-director で fight.mp4 を仕上げて。空振り・ガード・パリィ・ヒット・着地をフレームごとに分け、打撃は拍に吸わせず接触フレームに合わせ、モノラルでも聞き取れるか確認して。`
 - **1 音だけ足す：** `video-edit-sound-director で ui.mp4 を編集。元の音はそのまま（source: "preserve"）、リマスターなしでボタンが光るフレームだけ決定音を 1 発足して。`
 - **BGM ロックで 1 層だけ差し替え：** `video-edit-sound-director で beam.mp4 を編集。approved-score.wav（music.locked: true）と shared-effects.wav（locked_stems）をロックして、ビーム層だけ差し替えて元ステムが無傷か確認して。`
@@ -75,7 +85,7 @@ skill_id: video-edit-sound-director
 entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
 docs_lang: zh-TW # 返答は会話言語に合わせる（注：review.md のレッドチーム報告書規定は繁体字中国語）
-cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / fail-closed (Stopped: ...); check.py: plain-text diagnostics"
+cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
 trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
@@ -108,7 +118,7 @@ local_tool_range_sec: [0.5, 60]
 | `python3 -B "<SKILL>/scripts/vfx.py" scan "<JOB>/sfx.wav" [--start S --seconds S]` | おおまかなアタック・ピークと発音区間を検出（`regions_ms`、既定 `--seconds 10`） |
 | `python3 -B "<SKILL>/scripts/vfx.py" render "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" [--monitor]` | MP4 ミックス＋`audit.json`＋`mono-check.wav`（**後で `studio.py check` を回すなら `--monitor` 必須**） |
 | `python3 -B "<SKILL>/scripts/vfx.py" compare-stem "<JOB>/a.wav" "<JOB>/b.wav"` | 2 本の単独 PCM（モノ／ステレオ・≤60s）のレート・開始時刻・波形が完全一致するか確認 |
-| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | ローカルの許可済み音源フォルダを検索（`--limit` 既定 20） |
+| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | ローカルの許可済み音源フォルダを検索（`--limit` 1〜100、既定 20） |
 | `python3 -B "<SKILL>/scripts/studio.py" audition "<JOB>/select.json" "<JOB>/reel"` | 候補の音量を揃えた `listen.wav`＋`index.json` を作成 |
 | `python3 -B "<SKILL>/scripts/studio.py" accents "<JOB>/music.wav" [--start S --seconds S]` | 3 帯域の立ち上がり候補を拾って拍合わせを助ける（既定 `--seconds 60`） |
 | `python3 -B "<SKILL>/scripts/studio.py" check "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" "<JOB>/brief.json"` | ハッシュ・主フレーム・`--monitor` バス・アラインメント・LUFS・真ピークをまとめてチェック |
@@ -129,11 +139,11 @@ local_tool_range_sec: [0.5, 60]
   }
   ```
 - **`source` とロックのルール：** 4 モードは `preserve`・`replace`・`silent`（音声ありだと停止）・`remix`（`original_gain_db` 許可）。`vfx.py` は省略時 `preserve` だけど、**`studio.py check` を回すなら `"source"` を必ず明記する**。ロック対象がある時は `remaster: true`・`source: "remix"` と処理系フィールド全般（`duck_db: 0` も含む）が NG、`remaster: false` の時は `target_lufs` を書かない。
-- **BGM／ステムロックの 1 行例：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]`
+- **BGM／ステムロックの 1 行例：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *（元動画にその曲や旧ミックスがすでに入っているなら `"source"` を `"replace"` に、無音動画なら `"silent"` にして二重重ねを防ぐ）*。
 - **最小 `select.json`** *（`audition` 用。4 キー固定、パスはこのファイル基準）*：`[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
 - **セットの `brief.json`** *（上の `plan.json` と組で `studio.py check` に渡す）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","矢リリース"]]}`。`platform` は正規値 `x`/`youtube`/`local`/`custom`、`music` は `none`/`existing`/`locked`/`new`。`music:"new"` なら `original`（`brief.json` 相対）・`receipt`・`edit` と昇順 2 件以上の `accents: [[frame, sec, "why"], ...]`（`sec` は最終 `music-pre.wav` 動画時間軸で聴こえる秒数）も必須。
 - **配信プリセット：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（`aac_kbps` `128–384`・`peak_dbtp` `−6`〜`−1`・`delivery_note` 必須）。
-- **JS カタログヘルパー（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** JS ツール対応の Agent ホスト内で読み込む読み取り専用の関数式で、Node 単体の CLI としては動かない。内蔵検出は Higgsfield（Codex MCP）・ChatCut MCP・任意の Windows `find_sfx.py`（未導入なら `null`）だけ。直結 Epidemic Sound や他音源は `libraries` アダプタ（1 回 1〜32 件の `needs`）・ネイティブツール・`studio.py search` でつなぐ：
+- **JS カタログヘルパー（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** JS ツール対応の Agent ホスト内で読み込む読み取り専用の関数式で、Node 単体の CLI としては動かない。`inspect: true` はツールカタログ全体から候補を拾い、**内蔵クエリ実行**が効くのは Higgsfield（Codex MCP）・ChatCut MCP・手動で渡す Windows `find_sfx.py`（未導入なら `null`）のみ。直結 Epidemic Sound や他音源は `libraries` アダプタ・ネイティブツール・`studio.py search` でつなぐ（1 回の検索は `1〜32` 件の `needs`）：
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
@@ -147,7 +157,7 @@ local_tool_range_sec: [0.5, 60]
 
 - **出力フォルダは毎回新しく：** `spot`・`audition`・`render`・`check.py` は既存フォルダだと即ストップする。
 - **納品ファイルは `audit.json` の `file` を見る：** 真ピーク超え時は `preview-lower-peak.mp4` を再出力するので、実際に聴いて問題なければ `audit.json` が指す方を納品する。
-- **短尺コンテナ制約：** ローカル `spot` / `render` は `60s` まで（`render` は `0.5〜60s`）・0 秒開始・単一 **H.264／HEVC** 映像＋音声最大 1 本（字幕／タイムコード不可、チャプターやメタデータは削除）。長尺やサラウンドは同じ考え方で DAW／編集ソフトへ。
+- **短尺コンテナ制約：** `spot` は `≤60s` まで。`render` は `0.5〜60s`・0 秒開始・単一 **H.264／HEVC** 映像＋音声最大 1 本（字幕／タイムコード不可、チャプターやメタデータは削除、`preserve`/`remix` の元音声は 0 秒開始のモノ／ステレオかつ動画長以内）。長尺やサラウンドは DAW／編集ソフトへ。
 - **ロック用ステムの規格：** `music.locked` と `locked_stems` は 0 秒開始・動画と同じ長さの **48 kHz ステレオ PCM WAV**（16/24-bit か float32）限定。
 - **対象外：** セリフ整音のみ、長尺ナレーション、映像同期なしの作曲のみ。
 

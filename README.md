@@ -29,7 +29,7 @@ python3 -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" docto
 python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
-*(Running inside a cloned repo? Swap the path to `"skills/video-edit-sound-director/scripts/vfx.py"`.)*
+*(Project install without `-g`: `".agents/skills/video-edit-sound-director/scripts/vfx.py"`; inside a cloned repo: `"skills/video-edit-sound-director/scripts/vfx.py"`. For `spot`, confirm `"pillow_for_spot": true`.)*
 
 <details>
 <summary>Manual install (ZIP / Git clone)</summary>
@@ -41,6 +41,16 @@ Copy the whole `skills/video-edit-sound-director/` folder (`SKILL.md`, `agents/`
 - Cursor / Claude Code / ZCode: `~/.cursor/skills/video-edit-sound-director`, `~/.claude/skills/video-edit-sound-director`, `~/.zcode/skills/video-edit-sound-director`
 
 </details>
+
+---
+
+## Hook Up Your Audio & SFX
+
+No weird import step—just tell AI where your stuff lives based on what you have:
+
+- **Already have a local SFX folder?** Tell AI the folder path in your prompt (like `my SFX folder is D:\MySFX` or `./sfx`). For privacy, AI won't crawl your whole drive, Home folder, or Downloads on its own. You don't have to pick files by hand—AI scans `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` recursively, auditions clips, and picks the best slices *(clear folder/file names like `bow_snap.wav` beat `001.wav`)*.
+- **Connected plugins or SFX skills?** Don't bother naming them every time. AI automatically checks connected libraries (Epidemic Sound, Higgsfield, ChatCut, `sonniss-sfx-finder`) and searches them together—only speak up if you want offline-only, one specific library, or zero paid credits spent.
+- **Got your own video & music track?** Pass the video path (plus the music file path if you want beat sync, or say "keep original audio").
 
 ---
 
@@ -60,7 +70,7 @@ Copy the whole `skills/video-edit-sound-director/` folder (`SKILL.md`, `agents/`
 
 ## Copy-Paste Prompts
 
-- **Full VFX + score:** `Use video-edit-sound-director on clip.mp4. Spot every frame first, search my available authorized SFX libraries in one round, audition candidates before picking, sync an instrumental score with impact ducking if needed, render a new MP4, and tell me what you actually listened to.`
+- **Full VFX + local SFX folder:** `Use video-edit-sound-director on clip.mp4. My local SFX folder is ./sfx (also search any connected libraries). Spot every frame first, audition candidates before picking, sync bgm.wav with impact ducking if given, render a new MP4, and tell me what you actually listened to.`
 - **Combat:** `Use video-edit-sound-director on fight.mp4. Separate misses, blocks, parries, hits, and landings frame-by-frame first, align impacts to real contact frames instead of snapping to beats, and verify mono clarity.`
 - **Spot edit only:** `Use video-edit-sound-director on ui.mp4. Keep original audio (source: "preserve"), no remaster, and add just one clean click on the frame the button lights up.`
 - **Swap one layer, lock music:** `Use video-edit-sound-director on beam.mp4. Lock approved-score.wav (music.locked: true) and shared-effects.wav (locked_stems), replace only the beam layer, and verify unchanged stems.`
@@ -75,7 +85,7 @@ skill_id: video-edit-sound-director
 entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
 docs_lang: zh-TW # Reply in user's language (note: review.md specifies zh-TW for red-team reports)
-cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / fail-closed (Stopped: ...); check.py: plain-text diagnostics"
+cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
 trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
@@ -108,7 +118,7 @@ Always pass `-B` so Python doesn't drop `__pycache__` into `<SKILL>`. Use `pytho
 | `python3 -B "<SKILL>/scripts/vfx.py" scan "<JOB>/sfx.wav" [--start S --seconds S]` | Finds rough attack, peak & active spans (`regions_ms`; default `--seconds 10`) |
 | `python3 -B "<SKILL>/scripts/vfx.py" render "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" [--monitor]` | Mixes MP4 + `audit.json` + `mono-check.wav` (**add `--monitor` if running `studio.py check` next**) |
 | `python3 -B "<SKILL>/scripts/vfx.py" compare-stem "<JOB>/a.wav" "<JOB>/b.wav"` | Verifies two isolated PCM stems (mono/stereo, ≤60s) match rate, origin & decoded samples |
-| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | Searches a local authorized SFX folder (default `--limit 20`) |
+| `python3 -B "<SKILL>/scripts/studio.py" search "<LIB>" "q1" ["q2"...] [--limit N]` | Searches a local authorized SFX folder (`--limit` 1–100, default 20) |
 | `python3 -B "<SKILL>/scripts/studio.py" audition "<JOB>/select.json" "<JOB>/reel"` | Builds loudness-matched `listen.wav` + `index.json` for A/B listening |
 | `python3 -B "<SKILL>/scripts/studio.py" accents "<JOB>/music.wav" [--start S --seconds S]` | Finds 3-band energy rises to spot beats (default `--seconds 60`) |
 | `python3 -B "<SKILL>/scripts/studio.py" check "<JOB>/in.mp4" "<JOB>/plan.json" "<JOB>/take01" "<JOB>/brief.json"` | Cross-checks hashes, heroes, `--monitor` buses, alignment, LUFS & true peak |
@@ -129,11 +139,11 @@ Always pass `-B` so Python doesn't drop `__pycache__` into `<SKILL>`. Use `pytho
   }
   ```
 - **`source` & lock rules:** Four modes—`preserve`, `replace`, `silent` (stops if input has audio), `remix` (allows `original_gain_db`). `vfx.py` defaults to `preserve`, but always write `"source"` explicitly if you run `studio.py check`. With any locked track, `remaster: true`, `source: "remix"`, and all stem processing fields (even `duck_db: 0`) are rejected; whenever `remaster: false`, omit `target_lufs`.
-- **Locked music / stems snippet:** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]`
+- **Locked music / stems snippet:** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *(if the input video already contains that music or old mix, set `"source": "replace"`—or `"silent"` for silent video—so tracks don't double up)*.
 - **Minimal `select.json`** *(for `audition`; exact 4 keys, paths relative to file)*: `[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
-- **Matching `brief.json`** *(pairs with `plan.json` above for `studio.py check`)*: `{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","bow release"]]}`. Use normalized `platform` (`x`/`youtube`/`local`/`custom`) and `music` (`none`/`existing`/`locked`/`new`). When `music:"new"`, also add `original` (relative to `brief.json`), `receipt`, `edit`, and ≥2 strictly increasing `accents: [[frame, sec, "why"], ...]` (`sec` = heard time on the final `music-pre.wav` timeline).
+- **Matching `brief.json`** *(pairs with `plan.json` above for `studio.py check`)*: `{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","bow release"]]}`. Use normalized `platform` (`x`/`youtube`/`local`/`custom`) and `music` (`none`/`existing`/`locked`/`new`). When `music:"new"`, add `original` (relative to `brief.json`), `receipt`, `edit`, and ≥2 strictly increasing `accents: [[frame, sec, "why"], ...]` (`sec` = heard time on the final `music-pre.wav` timeline).
 - **Platform presets:** `X` (`192 kbps` / `−1.5 dBTP`) · `YouTube` / `YouTube Shorts` (`384 kbps` / `−1.0 dBTP`) · `local` (`320 kbps` / `−1.0 dBTP`) · `custom` (requires `aac_kbps` `128–384`, `peak_dbtp` `−6` to `−1`, and `delivery_note`).
-- **JS catalog helper ([`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)):** A read-only function expression evaluated inside JS tool-calling Agent hosts—don't run it as a standalone Node CLI. Built-in detection only covers Higgsfield (Codex MCP), ChatCut MCP, and an optional Windows `find_sfx.py` path (pass `null` if unused); plug in direct Epidemic Sound or other sources via `libraries` adapters (1–32 `needs` per call), native host tools, or `studio.py search`:
+- **JS catalog helper ([`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)):** A read-only function expression evaluated inside JS tool-calling Agent hosts (not a standalone Node CLI). `inspect: true` scans your whole tool catalog for candidates, while built-in query runners cover Higgsfield (Codex MCP), ChatCut MCP, and a manually supplied Windows `find_sfx.py` path (pass `null` if unused). Hook direct Epidemic Sound or other libraries via `libraries` adapters, native host tools, or `studio.py search` (`1–32` distinct `needs` per search call):
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
@@ -147,7 +157,7 @@ Always pass `-B` so Python doesn't drop `__pycache__` into `<SKILL>`. Use `pytho
 
 - **Fresh output dirs only:** `spot`, `audition`, `render`, and `check.py` stop if the output folder already exists.
 - **Check `audit.json`'s `file` field:** If true peak runs hot, `render` retries and writes `preview-lower-peak.mp4`—after listening, ship whatever `audit.json` points to.
-- **Short-clip container limits:** Local `spot` / `render` cap at `60s` (`render` needs `0.5–60s`), zero-start, single **H.264/HEVC** video + ≤1 audio track (no subtitle/timecode streams; strips chapters/metadata). For long or surround edits, apply the same rules in a DAW/NLE.
+- **Short-clip container limits:** `spot` caps at `≤60s`. `render` requires `0.5–60s`, zero-start, single **H.264/HEVC** video + ≤1 audio track (no subtitles/timecode; strips chapters/metadata; in `preserve`/`remix`, original audio must be zero-start mono/stereo and no longer than the video). Use a DAW/NLE for long or surround edits.
 - **Locked-stem format:** `music.locked` and `locked_stems` strictly require zero-start, video-length **48 kHz stereo PCM WAV** (16/24-bit or float32).
 - **Out of scope:** Dialogue-only cleanup, long voiceovers, or standalone music composition.
 
