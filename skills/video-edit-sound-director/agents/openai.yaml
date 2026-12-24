@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video edit: Sound Director"
+  short_description: "逐格辨識動作，獨立試聽選材、分層混音、讓配樂跟拍並回聽修正成片"
+  default_prompt: "用 $video-edit-sound-director 為這支影片製作分層音效，依本次要求處理原音與配樂，回聽並交付完整影片。"
