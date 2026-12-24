@@ -1,0 +1,41 @@
+name: Validate Agent Skill
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the Agent Skills reference validator
+        run: pip install "git+https://github.com/agentskills/agentskills.git#subdirectory=skills-ref"
+
+      - name: Validate the skill specification
+        run: skills-ref validate skills/video-edit-sound-director
+
+      - name: Validate bundled scripts and JSON template
+        run: |
+          python -B -c "
+          import ast, json, pathlib
+          root = pathlib.Path('skills/video-edit-sound-director')
+          json.loads((root / 'references' / 'arrow.json').read_text(encoding='utf-8'))
+          for py in sorted((root / 'scripts').glob('*.py')):
+              ast.parse(py.read_text(encoding='utf-8'), filename=str(py))
+          print('Python scripts and JSON OK')
+          "
+          node --check skills/video-edit-sound-director/scripts/search-libraries.js
+
+      - name: Verify installer discovery
+        run: npx --yes skills add . --list

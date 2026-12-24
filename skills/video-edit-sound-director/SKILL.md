@@ -1,9 +1,11 @@
 ---
 name: video-edit-sound-director
-description: 為遊戲特效、技能動畫、動作短片、打鬥、戰鬥、節奏型預告做逐格配音、選材試聽、分層、全新無人聲配樂委製與卡點、混音、自主修正和成片審核。Use for independent game VFX, combat and trailer sound design, action sync, SFX layering and soundtrack editing, including 七彩箭風格. Excludes dialogue-only and music-only tasks.
+description: 為遊戲特效、技能動畫、動作短片、打鬥、戰鬥、節奏型預告做逐格配音、自動跨庫搜尋與試聽、分層、全新無人聲配樂委製與卡點、混音、自主修正和成片審核。Use for game VFX, combat and trailer sound design, cross-library SFX selection (Epidemic Sound, Sonniss and other authorized sources), action sync, SFX layering and soundtrack editing, including 七彩箭風格. Excludes dialogue-only and music-only tasks.
 ---
 
 # Video edit: Sound Director
+
+凡需找新音效，主動執行 [跨庫搜尋與試聽](references/sources.md)。每次從目前可用的插件、工具和已授權本機素材庫重新盤點。Epidemic Sound（直接連接或經 Higgsfield）與 Sonniss 均可用時，對同一組聲音需求同輪搜尋兩庫並納入其他可用來源，不等某庫找不到才查另一庫。無須使用者另點名。先比試聽再選材，同一事件可混用不同庫。使用者指定來源、離線、保留及費用限制優先。只需解說、審核既有成品或調整原素材時不啟動新搜尋。
 
 ## 獨立製作
 
