@@ -10,6 +10,12 @@
 
 このオープンソース **Agent Skill** は、短尺のゲーム VFX・バトル・トレーラー向けに本物の効果音制作の段取りを AI に教えるセット。全フレーム見て原因を拾う → 使える音源をまとめて検索 → 音量を揃えてちゃんと試聴 → ローカルでミックス → 聴き直して納品、まで一気に回せる。*（手順とローカル補助ツールだけ。動画と利用権のある音は自前で用意してね。著作権つきの効果音・BGM・モデル重みは一切なし。）*
 
+## 実作デモ*（音声オンで聴いてね）*
+
+https://github.com/user-attachments/assets/ab12c19c-6910-4d66-8954-587bc8b75f2d
+
+*このスキルでゼロから作った 26 秒の VFX デモ：元音声を削除し、全 780 フレームから 42 個の主要アクションを特定、ローカルの利用権のある録音 58 本から 133 層の効果音＋新作インスト BGM をミックス（独立ブラインド審査 8.6／10。Web プレビュー用に映像のみ 720p 圧縮、音声トラックは元ファイルと完全一致）。デモ動画は紹介専用で、本リポジトリの MIT ライセンス対象外。*
+
 ---
 
 ## インストール＆環境チェック
@@ -20,7 +26,7 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 
 特定のツールだけ狙うなら `-a antigravity` / `-a codex` / `-a claude-code` / `-a cursor` / `-a opencode` / `-a zcode` を追加。今のプロジェクトだけなら `-g` を外す。更新は `npx skills update video-edit-sound-director -g`、削除は `npx skills remove video-edit-sound-director -g`。
 
-**AI が音を聴けない環境だとどうなる？** 全自動ループには「コマンド実行＋画像確認＋音声再生」が要る。音を直接聴けない環境（Cursor・Claude Code・Codex・OpenCode など）でも、全フレーム確認・横断検索・`listen.wav` 作成・`preview.mp4`＋`mono-check.wav`＋`audit.json`（`"listening": "pending"`）書き出しはそのまま動いて、聴感チェックだけ正直に「未検証」と出して人間へ渡す——聴いたフリは絶対にしない。
+**AI が音を聴けない環境だとどうなる？** 全自動ループには「コマンド実行＋画像確認＋音声を直接聴く機能」が要る。音を直接聴けない環境（Cursor・Claude Code・Codex・OpenCode など）でも、全フレーム確認・横断検索・`listen.wav` 作成・`preview.mp4`＋`mono-check.wav`＋`audit.json`（`"listening": "pending"`）書き出しはそのまま動いて、聴感チェックだけ正直に「未検証」と出して人間へ渡す——聴いたフリは絶対にしない。
 
 **ローカル実行に要るもの** *（テキスト相談だけならスルーで OK）*：Python `3.10+`、NumPy `1.22+`、Pillow（足りなければ `pip install numpy pillow`）、FFmpeg & FFprobe `6+`（パス指定は絶対ディレクトリで `VFX_FFMPEG_DIR`）。まずはサクッと読み取り専用の動作確認：
 
@@ -50,8 +56,8 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 面倒なインポート作業はなし。手持ちの環境に合わせて伝えるだけで OK：
 
-- **PC に効果音フォルダがある場合：** プロンプトでフォルダのパスを教えるだけ（例：`手元の効果音は D:\MySFX にあるよ` や `./sfx`）。プライバシー保護のため、AI はドライブ全体やホーム／ダウンロードを勝手にスキャンしない。手動で 1 本ずつ選ぶ必要はなく、AI が `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` を再帰検索して試聴リールを作成（音を聴けない環境なら `listen.wav` を人間へ渡す）してベストな切れ端を選ぶ*（`001.wav` より `bow_snap.wav` の方が探しやすい。音源がゼロの時は足りない種類だけ正直に出して適当に埋めない）*。
-- **オンラインプラグインや検索スキルを連携済みの場合：** 毎回名前を指定しなくて OK。AI が連携中のカタログ——Epidemic Sound（直結または Higgsfield 経由）・ChatCut・`sonniss-sfx-finder`——を自動で無料・読み取り専用検索し、**許可なしに有料プレビューやダウンロード枠を使うことは絶対にない**。ローカル限定・1 社指定・予算の事前許可をしたい時だけ伝えよう。
+- **PC に効果音フォルダがある場合：** プロンプトでフォルダのパスを教えるだけ（例：`手元の効果音は D:\MySFX にあるよ` や `./sfx`）。プライバシー保護のため、AI はドライブ全体やホーム／ダウンロードを勝手にスキャンしない。手動で 1 本ずつ選ぶ必要はなく、AI がフォルダ名・ファイル名で `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` を再帰検索し、試聴リールを作ってベストな切れ端を選ぶ*（直接聴けない環境なら `listen.wav` を人間へ渡す。`001.wav` より `bow_snap.wav` の方が探しやすい。音源がゼロの時は足りない種類だけ正直に出して適当に埋めない）*。
+- **オンラインプラグインや検索スキルを連携済みの場合：** 毎回名前を指定しなくて OK。AI が連携中のカタログ——Epidemic Sound（直結または Higgsfield 経由）・ChatCut・`sonniss-sfx-finder`——を自動で読み取り専用検索し、**許可なしに有料プレビューやダウンロード枠を使うことは絶対にない**。ローカル限定・1 社指定・予算の事前許可をしたい時だけ伝えよう。
 - **BGM や元音声：** 動画のパス（拍合わせしたい曲があれば BGM パスも、元音声を残すならその旨）をそのまま渡す。**完全新作のインスト BGM** を作らせたい時は、ホストに許可済みの音楽生成プラグイン（Sound プラグインや、ユーザーが指定してホストが許す生成ツール）がつながっている環境だけ対応——無ければ古い曲やビープ音でごまかさず素直に報告する。
 
 ---
@@ -145,8 +151,8 @@ local_tool_range_sec: [0.5, 60]
 }
 ```
 
-- **ざっくり `source` とロック規則：** 4 モードは `preserve`・`replace`・`silent`（音声ありだと停止）・`remix`（元音声あり必須、`−24`〜`+12 dB` の `original_gain_db` 可）。`studio.py check` を回すなら `"source"` を必ず書く。ロック対象が 1 つでもあると（音声つき動画の `preserve`・`music.locked: true`・`locked_stems`）、自動で `remaster: false` になるから、`remaster: true`・`target_lufs`・`source: "remix"` は書かないように。ロックした `music`／`locked_stems` の**オブジェクト内**には処理系フィールド（`duck_db: 0` も含む）を入れられないけど、追加する `cues` やロックしていない BGM は普通に調整できる。ロック無し時は既定 `remaster: true`・目標 `−14 LUFS`（`−30`〜`−10`）。
-- **配信プリセット：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（`aac_kbps` `128–384`・`peak_dbtp` `−6`〜`−1`・`delivery_note` 必須）。
+- **ざっくり `source` とロック規則：** 4 モードは `preserve`・`replace`・`silent`（音声ありだと停止）・`remix`（元音声あり必須、`−24`〜`+12 dB` の `original_gain_db` 可）。`studio.py check` を回すなら `"source"` と全フレームの `"coverage"`（さらに `render --monitor`）を必ず書く。ロック対象が 1 つでもあると（音声つき動画の `preserve`・`music.locked: true`・`locked_stems`）、自動で `remaster: false` になるから、`remaster: true`・`target_lufs`・`source: "remix"` は書かないように。ロックした `music`／`locked_stems` の**オブジェクト内**には処理系フィールド（`duck_db: 0` も含む）を入れられないけど、追加する `cues` やロックしていない BGM は普通に調整できる。ロック無し時は既定 `remaster: true`・目標 `−14 LUFS`（`−30`〜`−10`）。
+- **配信プリセット***（MP4・映像無劣化コピー・48 kHz ステレオ AAC-LC）*：`X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（`aac_kbps` `128–384`・`peak_dbtp` `−6`〜`−1`・`delivery_note` 必須）。
 
 <details>
 <summary>詳細設定＆JS 検索ヘルパー（自動化／Agent ホスト連携向け）</summary>

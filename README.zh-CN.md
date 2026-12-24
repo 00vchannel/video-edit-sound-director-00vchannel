@@ -10,6 +10,12 @@
 
 这套开源 **Agent Skill** 让 AI 按真正音效师的路子处理游戏特效、打斗和预告短片配音：先一帧一帧找起因、把能连的音效库一起搜完、拉齐音量真试听、本地混音，最后自己听过再交片。*（只含流程和本地小工具——视频和有授权的音频要自备，里面没有版权音效、配乐或模型权重。）*
 
+## 真实成片示范*（记得开声音）*
+
+https://github.com/user-attachments/assets/ab12c19c-6910-4d66-8954-587bc8b75f2d
+
+*用这套技能从零做出来的 26 秒特效成片：移除原音、780 帧里抓出 42 个主动作、从 58 份本地授权录音排出 133 层音效并搭配新做无人声配乐（独立盲审 8.6／10；仅为网页预览把画面压到 720p，音轨与原档逐字节一致）。示范视频仅供展示，不适用本仓库的 MIT 协议。*
+
 ---
 
 ## 安装与快速体检
@@ -50,8 +56,8 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 不用折腾导入，按你手头有的东西直接跟 AI 说就行：
 
-- **自己电脑里有一整个音效文件夹：** 直接在提示词告诉 AI 路径（比如“我的音效库在 `D:\MySFX`”或 `./sfx`）。为了隐私，AI 不会自己乱翻整块硬盘、用户目录或下载文件夹。你不用手动挨个挑——AI 会递归扫描 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，拼成试听带（听不了音的宿主会交 `listen.wav` 给你听）再挑出最合适的片段*（清晰的文件名像 `bow_snap.wav` 比 `001.wav` 好搜很多；如果完全没库，AI 只会列缺哪类音效，绝不瞎凑）*。
-- **接了在线插件或音效搜索技能：** 不用每次特意点名！AI 会自动免费只读搜索已连上的目录——Epidemic Sound（直连或经 Higgsfield）、ChatCut、`sonniss-sfx-finder`——而且**没经过你同意绝不扣任何付费预览或下载额度**。只有在你想限定只搜本地、只用某一家、或提前放行预算时才需要说明。
+- **自己电脑里有一整个音效文件夹：** 直接在提示词告诉 AI 路径（比如“我的音效库在 `D:\MySFX`”或 `./sfx`）。为了隐私，AI 不会自己乱翻整块硬盘、用户目录或下载文件夹。你不用手动挨个挑——AI 会按文件夹和文件名递归搜索 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，拼成试听带并挑出最合适的片段*（听不了音的宿主会把 `listen.wav` 交给你亲耳选；清晰的文件名像 `bow_snap.wav` 比 `001.wav` 好搜很多；如果完全没库，AI 只会列缺哪类音效，绝不瞎凑）*。
+- **接了在线插件或音效搜索技能：** 不用每次特意点名！AI 会自动只读搜索已连上的目录——Epidemic Sound（直连或经 Higgsfield）、ChatCut、`sonniss-sfx-finder`——而且**没经过你同意绝不扣任何付费预览或下载额度**。只有在你想限定只搜本地、只用某一家、或提前放行预算时才需要说明。
 - **配乐与原音：** 直接把视频路径（要跟着配乐卡点就一并给音乐文件路径，或说“保留原音”）发给它。想让 AI **新做一首全新无人声配乐**？得宿主接了已授权的音乐生成插件（比如标示为 Sound 的插件，或你明确指定且宿主允许的生成工具）才行——没接的话 AI 会直接说明缺口，不会拿旧歌充数或硬写蜂鸣音。
 
 ---
@@ -145,8 +151,8 @@ local_tool_range_sec: [0.5, 60]
 }
 ```
 
-- **白话讲 `source` 和锁轨：** 四种模式是 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（原片须有音轨，可调 `−24` 到 `+12 dB` 的 `original_gain_db`）。后面要跑 `studio.py check` 务必明写 `"source"`。只要有任何锁轨（含原音视频的 `preserve`、`music.locked: true` 或 `locked_stems`），就会自动关 `remaster`——这时别写 `remaster: true`、`target_lufs` 或混用 `source: "remix"`。锁定的 `music`／`locked_stems` **对象里面**禁填任何处理字段（连 `duck_db: 0` 都禁），但你新加的 `cues` 和未锁定配乐照常可调。无锁轨时默认 `remaster: true`、目标 `−14 LUFS`（`−30` 到 `−10`）。
-- **平台预设：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 到 `−1` 与 `delivery_note`）。
+- **白话讲 `source` 和锁轨：** 四种模式是 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（原片须有音轨，可调 `−24` 到 `+12 dB` 的 `original_gain_db`）。后面要跑 `studio.py check` 务必同时明写 `"source"` 和完整 `"coverage"`（且 `render` 加 `--monitor`）。只要有任何锁轨（含原音视频的 `preserve`、`music.locked: true` 或 `locked_stems`），就会自动关 `remaster`——这时别写 `remaster: true`、`target_lufs` 或混用 `source: "remix"`。锁定的 `music`／`locked_stems` **对象里面**禁填任何处理字段（连 `duck_db: 0` 都禁），但你新加的 `cues` 和未锁定配乐照常可调。无锁轨时默认 `remaster: true`、目标 `−14 LUFS`（`−30` 到 `−10`）。
+- **平台预设***（MP4、视频无损直拷、48 kHz 立体声 AAC-LC）*：`X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 到 `−1` 与 `delivery_note`）。
 
 <details>
 <summary>进阶配置与 JS 搜索助手（给自动化／Agent 宿主集成用）</summary>

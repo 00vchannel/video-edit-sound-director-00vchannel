@@ -10,6 +10,12 @@
 
 這套開源 **Agent Skill** 讓 AI 照真正音效師的做法處理遊戲特效、打鬥與預告短片配音：先一格一格找起因、把能連的音效庫一起搜完、拉齊音量真的試聽、本機混音，最後聽過才交件。*（只含流程與本機小工具——影片跟有授權的音檔要自備，裡面沒有版權音效、配樂或模型權重。）*
 
+## 真實成片示範*（記得開聲音）*
+
+https://github.com/user-attachments/assets/ab12c19c-6910-4d66-8954-587bc8b75f2d
+
+*用這套技能從零做出來的 26 秒特效成片：移除原音、780 格裡抓出 42 個主動作、從 58 份本機授權錄音排出 133 層音效並搭配新做無人聲配樂（獨立盲審 8.6／10；僅為網頁預覽把畫面壓到 720p，音軌與原檔逐位元一致）。示範影片僅供展示，不適用本倉庫的 MIT 授權。*
+
 ---
 
 ## 安裝與快速體檢
@@ -20,7 +26,7 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 
 指定單一工具加 `-a antigravity`、`-a codex`、`-a claude-code`、`-a cursor`、`-a opencode` 或 `-a zcode`；只裝在當前專案拿掉 `-g`。更新用 `npx skills update video-edit-sound-director -g`，移除用 `npx skills remove video-edit-sound-director -g`。
 
-**你的 AI 不能聽聲音怎麼辦？** 完整一條龍需要主機能「跑指令＋看畫格圖＋聽聲音」。就算你用的是不能直接播音的工具（像 Cursor、Claude Code、Codex、OpenCode），它照樣能逐格標點、跨庫搜材、做出 `listen.wav` 試聽帶、混出 `preview.mp4`＋`mono-check.wav`＋`audit.json`（`"listening": "pending"`），然後誠實標記聽感「未驗證」交給你親耳確認，絕不假裝聽過。
+**你的 AI 不能聽聲音怎麼辦？** 完整一條龍需要主機能「跑指令＋看畫格圖＋直接聽聲音」。就算你用的是不能直接聽音的工具（像 Cursor、Claude Code、Codex、OpenCode），它照樣能逐格標點、跨庫搜材、做出 `listen.wav` 試聽帶、混出 `preview.mp4`＋`mono-check.wav`＋`audit.json`（`"listening": "pending"`），然後誠實標記聽感「未驗證」交給你親耳確認，絕不假裝聽過。
 
 **本機離線工具需求** *（只做文字規劃可略過）*：Python `3.10+`、NumPy `1.22+`、Pillow（缺套件跑 `pip install numpy pillow`），以及 FFmpeg & FFprobe `6+`（要指定路徑可用絕對目錄設 `VFX_FFMPEG_DIR`）。跑一下唯讀體檢：
 
@@ -50,8 +56,8 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 不用繁瑣匯入，照你手邊有的東西跟 AI 講就好：
 
-- **自己電腦裡有一整個音效資料夾：** 直接在提示詞告訴 AI 資料夾路徑（例如「我的音效庫在 `D:\MySFX`」或 `./sfx`）。為了隱私，AI 不會自己亂翻整顆硬碟、家目錄或下載資料夾。你不用手動一個個挑檔——AI 會遞迴掃 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，做成試聽帶（不能播音的主機會交 `listen.wav` 給你聽）再挑出最對味的片段*（清楚的檔名像 `bow_snap.wav` 會比 `001.wav` 好搜很多；如果完全沒庫，AI 只會列缺哪類音效，絕不瞎湊）*。
-- **有接線上插件或音效搜尋技能：** 不用每次特別點名！AI 會自動免費唯讀搜尋已連上的目錄——Epidemic Sound（直連或經 Higgsfield）、ChatCut、`sonniss-sfx-finder`——而且**沒經過你點頭絕不扣任何付費預覽或下載額度**。只有在你想限定只搜本機、只用某一家、或預先放行預算時才需要特別講。
+- **自己電腦裡有一整個音效資料夾：** 直接在提示詞告訴 AI 資料夾路徑（例如「我的音效庫在 `D:\MySFX`」或 `./sfx`）。為了隱私，AI 不會自己亂翻整顆硬碟、家目錄或下載資料夾。你不用手動一個個挑檔——AI 會依資料夾與檔名遞迴搜尋 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，做成試聽帶並挑出最對味的片段*（不能直接聽音的主機會把 `listen.wav` 交給你親耳選；清楚的檔名像 `bow_snap.wav` 會比 `001.wav` 好搜很多；如果完全沒庫，AI 只會列缺哪類音效，絕不瞎湊）*。
+- **有接線上插件或音效搜尋技能：** 不用每次特別點名！AI 會自動唯讀搜尋已連上的目錄——Epidemic Sound（直連或經 Higgsfield）、ChatCut、`sonniss-sfx-finder`——而且**沒經過你點頭絕不扣任何付費預覽或下載額度**。只有在你想限定只搜本機、只用某一家、或預先放行預算時才需要特別講。
 - **配樂與原音：** 直接把影片路徑（想跟著配樂對拍就再補音樂檔路徑，或講「保留原音」）一起給它。想請 AI **新做一首全新無人聲配樂**？要主機有接已授權的音樂生成插件（像標示為 Sound 的插件，或你明確指定且主機允許的生成工具）才行——沒接的話 AI 會直接說缺口，不會拿舊歌充數或亂寫蜂鳴音。
 
 ---
@@ -145,8 +151,8 @@ local_tool_range_sec: [0.5, 60]
 }
 ```
 
-- **白話講 `source` 跟鎖軌：** 四種模式是 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（原片須有音軌，可調 `−24` 到 `+12 dB` 的 `original_gain_db`）。後面要跑 `studio.py check` 一定要明寫 `"source"`。只要有任何鎖軌（含原音影片的 `preserve`、`music.locked: true` 或 `locked_stems`），就會自動關 `remaster`——這時別寫 `remaster: true`、`target_lufs` 或混用 `source: "remix"`。鎖定的 `music`／`locked_stems` **物件裡面**禁填任何處理欄位（連 `duck_db: 0` 都禁），但你新加的 `cues` 跟未鎖定配樂照常可調。無鎖軌時預設 `remaster: true`、目標 `−14 LUFS`（`−30` 到 `−10`）。
-- **平台預設：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 至 `−1` 與 `delivery_note`）。
+- **白話講 `source` 跟鎖軌：** 四種模式是 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（原片須有音軌，可調 `−24` 到 `+12 dB` 的 `original_gain_db`）。後面要跑 `studio.py check` 記得同時明寫 `"source"` 與完整 `"coverage"`（且 `render` 加 `--monitor`）。只要有任何鎖軌（含原音影片的 `preserve`、`music.locked: true` 或 `locked_stems`），就會自動關 `remaster`——這時別寫 `remaster: true`、`target_lufs` 或混用 `source: "remix"`。鎖定的 `music`／`locked_stems` **物件裡面**禁填任何處理欄位（連 `duck_db: 0` 都禁），但你新加的 `cues` 跟未鎖定配樂照常可調。無鎖軌時預設 `remaster: true`、目標 `−14 LUFS`（`−30` 到 `−10`）。
+- **平台預設***（MP4、影像無損直拷、48 kHz 立體聲 AAC-LC）*：`X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 至 `−1` 與 `delivery_note`）。
 
 <details>
 <summary>進階設定與 JS 搜尋助手（給自動化／Agent 主機整合用）</summary>

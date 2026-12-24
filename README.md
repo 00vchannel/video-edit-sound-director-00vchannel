@@ -10,6 +10,12 @@ Ever slap sound effects on a game skill clip and every hit feels half a beat lat
 
 This open-source **Agent Skill** makes AI handle short-form game VFX, combat, and trailer audio like a real sound designer: check every frame first, search your SFX libraries together, level-match and audition real clips, mix locally, and listen back before calling it done. *(Workflow + offline helper tools only—bring your own video and authorized audio; no copyrighted SFX, music, or ML weights bundled.)*
 
+## Real Output Demo *(turn sound on)*
+
+https://github.com/user-attachments/assets/ab12c19c-6910-4d66-8954-587bc8b75f2d
+
+*26s VFX showcase mixed from scratch using this skill: original audio stripped, 42 key actions spotted across 780 frames, 133 SFX layers from 58 local authorized recordings, and a new instrumental score (8.6/10 in independent blind review; video compressed to 720p for web preview with bit-exact original audio). Demo media is showcase-only and excluded from the repo's MIT license.*
+
 ---
 
 ## Install & Sanity Check
@@ -20,7 +26,7 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 
 Want a specific agent? Add `-a antigravity`, `-a codex`, `-a claude-code`, `-a cursor`, `-a opencode`, or `-a zcode`. Drop `-g` for project-only. Update with `npx skills update video-edit-sound-director -g` or remove with `npx skills remove video-edit-sound-director -g`.
 
-**Can your AI hear audio?** The full self-checked loop needs a host that can run commands, view frame images, and play audio. If your agent (e.g. Cursor, Claude Code, Codex, OpenCode) can't listen natively, it still spots frames, searches libraries, builds `listen.wav`, mixes `preview.mp4` + `mono-check.wav` + `audit.json` (`"listening": "pending"`), and reports listening as unverified for your own ears—never faking it.
+**Can your AI hear audio?** The full self-checked loop needs a host that can run commands, view frame images, and hear audio directly. If your agent (e.g. Cursor, Claude Code, Codex, OpenCode) can't listen natively, it still spots frames, searches libraries, builds `listen.wav`, mixes `preview.mp4` + `mono-check.wav` + `audit.json` (`"listening": "pending"`), and reports listening as unverified for your own ears—never faking it.
 
 **Optional offline toolchain** *(skip if you only want text planning)*: Python `3.10+`, NumPy `1.22+`, Pillow (missing them? run `pip install numpy pillow`), and FFmpeg & FFprobe `6+` (set `VFX_FFMPEG_DIR` to an absolute folder path if needed). Run a fast read-only check:
 
@@ -50,7 +56,7 @@ Copy the whole `skills/video-edit-sound-director/` folder (`SKILL.md`, `agents/`
 
 No weird import step—just tell AI where your stuff lives based on what you have:
 
-- **Already have a local SFX folder?** Tell AI the folder path in your prompt (like `my SFX folder is D:\MySFX` or `./sfx`). For privacy, AI won't crawl your whole drive, Home folder, or Downloads on its own. You don't have to pick files by hand—AI scans `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` recursively, builds audition reels (and hands you `listen.wav` if your host can't play audio), and picks the best slices *(clear names like `bow_snap.wav` beat `001.wav`; if you have zero SFX libraries, AI lists what's missing instead of faking it)*.
+- **Already have a local SFX folder?** Tell AI the folder path in your prompt (like `my SFX folder is D:\MySFX` or `./sfx`). For privacy, AI won't crawl your whole drive, Home folder, or Downloads on its own. You don't have to pick files by hand—AI searches `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` recursively by folder/file name, builds audition reels, and picks the best slices *(if your host can't hear audio natively, it hands you `listen.wav` to judge by ear; clear names like `bow_snap.wav` beat `001.wav`; if you have zero SFX libraries, AI lists what's missing instead of faking it)*.
 - **Connected plugins or SFX skills?** Don't bother naming them every time. AI automatically searches connected catalogs read-only—Epidemic Sound (direct or via Higgsfield), ChatCut, `sonniss-sfx-finder`—and **always asks before spending any paid preview or download credits**. Only speak up if you want offline-only, one specific library, or to pre-approve a credit budget.
 - **Music & original audio:** Pass your video path (plus a music file if you want beat sync, or say "keep original audio"). Want a brand-new instrumental track? That works only when your host has an authorized music-generation plugin (like a Sound plugin or another host-allowed generator you name)—if not, AI reports the gap instead of faking beeps or reusing an old song.
 
@@ -145,8 +151,8 @@ Start small—here's a 240-frame clip keeping its original audio and adding one 
 }
 ```
 
-- **`source` & locks in plain English:** Four modes—`preserve`, `replace`, `silent` (stops if video has audio), `remix` (needs original audio, allows `original_gain_db` from `−24` to `+12 dB`). Always write `"source"` explicitly if you run `studio.py check`. Any locked track (a video with audio under `preserve`, `music.locked: true`, or `locked_stems`) auto-sets `remaster: false`—so don't set `remaster: true`, `target_lufs`, or `source: "remix"`. Inside a locked `music` or `locked_stems` entry, no processing fields are allowed (not even `duck_db: 0`), while your new `cues` and any unlocked music can still be tuned freely. Without locks, `remaster` defaults to `true` at `−14 LUFS` (`−30` to `−10`).
-- **Platform presets:** `X` (`192 kbps` / `−1.5 dBTP`) · `YouTube` / `YouTube Shorts` (`384 kbps` / `−1.0 dBTP`) · `local` (`320 kbps` / `−1.0 dBTP`) · `custom` (needs `aac_kbps` `128–384`, `peak_dbtp` `−6` to `−1`, and `delivery_note`).
+- **`source` & locks in plain English:** Four modes—`preserve`, `replace`, `silent` (stops if video has audio), `remix` (needs original audio, allows `original_gain_db` from `−24` to `+12 dB`). Always write both `"source"` and full `"coverage"` (plus `render --monitor`) if you run `studio.py check`. Any locked track (a video with audio under `preserve`, `music.locked: true`, or `locked_stems`) auto-sets `remaster: false`—so don't set `remaster: true`, `target_lufs`, or `source: "remix"`. Inside a locked `music` or `locked_stems` entry, no processing fields are allowed (not even `duck_db: 0`), while your new `cues` and any unlocked music can still be tuned freely. Without locks, `remaster` defaults to `true` at `−14 LUFS` (`−30` to `−10`).
+- **Platform presets** *(MP4, stream-copied video, 48 kHz stereo AAC-LC)*: `X` (`192 kbps` / `−1.5 dBTP`) · `YouTube` / `YouTube Shorts` (`384 kbps` / `−1.0 dBTP`) · `local` (`320 kbps` / `−1.0 dBTP`) · `custom` (needs `aac_kbps` `128–384`, `peak_dbtp` `−6` to `−1`, and `delivery_note`).
 
 <details>
 <summary>Advanced configs & JS search helper (for automation / Agent hosts)</summary>
