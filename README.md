@@ -8,7 +8,7 @@
 
 Ever slap sound effects on a game skill clip and every hit feels half a beat late? Usually it's because the big bright flash is the *result*, not the frame where the action actually starts.
 
-This open-source **Agent Skill** makes AI handle short-form game VFX, combat, and trailer audio like a real sound designer: check every frame first, search your SFX libraries together, audition real clips, mix locally, and listen back before calling it done. *(Workflow + offline helper tools only—bring your own video and authorized audio; no copyrighted SFX, music, or ML weights bundled.)*
+This open-source **Agent Skill** makes AI handle short-form game VFX, combat, and trailer audio like a real sound designer: check every frame first, search your SFX libraries together, level-match and audition real clips, mix locally, and listen back before calling it done. *(Workflow + offline helper tools only—bring your own video and authorized audio; no copyrighted SFX, music, or ML weights bundled.)*
 
 ---
 
@@ -19,6 +19,8 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 ```
 
 Want a specific agent? Add `-a antigravity`, `-a codex`, `-a claude-code`, `-a cursor`, `-a opencode`, or `-a zcode`. Drop `-g` for project-only. Update with `npx skills update video-edit-sound-director -g` or remove with `npx skills remove video-edit-sound-director -g`.
+
+**Can your AI hear audio?** The full self-checked loop needs a host that can run commands, view frame images, and listen to audio. If your agent (e.g. Cursor, Claude Code, Codex, OpenCode) can't listen natively, it still spots frames, searches libraries, builds `listen.wav`, mixes `preview.mp4` + `mono-check.wav` + `audit.json`, and marks listening `unverified` for your own ears—never faking it.
 
 **Optional offline toolchain** *(skip if you only want text planning)*: Python `3.10+`, NumPy `1.22+`, Pillow (missing them? run `pip install numpy pillow`), and FFmpeg & FFprobe `6+` (set `VFX_FFMPEG_DIR` to an absolute folder path if needed). Run a fast read-only check:
 
@@ -50,7 +52,7 @@ No weird import step—just tell AI where your stuff lives based on what you hav
 
 - **Already have a local SFX folder?** Tell AI the folder path in your prompt (like `my SFX folder is D:\MySFX` or `./sfx`). For privacy, AI won't crawl your whole drive, Home folder, or Downloads on its own. You don't have to pick files by hand—AI scans `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` recursively, auditions clips, and picks the best slices *(clear folder/file names like `bow_snap.wav` beat `001.wav`)*.
 - **Connected plugins or SFX skills?** Don't bother naming them every time. AI automatically checks connected libraries (Epidemic Sound, Higgsfield, ChatCut, `sonniss-sfx-finder`) and searches them together—only speak up if you want offline-only, one specific library, or zero paid credits spent.
-- **Got your own video & music track?** Pass the video path (plus the music file path if you want beat sync, or say "keep original audio").
+- **Music & original audio:** Pass your video path (plus a music file if you want beat sync, or say "keep original audio"). Want a brand-new instrumental track? That works only when your host has an authorized Sound generation plugin—if not, AI reports the gap instead of faking beeps or reusing an old song.
 
 ---
 
@@ -62,19 +64,19 @@ No weird import step—just tell AI where your stuff lives based on what you hav
 ```
 
 - **Sync to the right point:** `attack` for sharp hits/releases, `peak` for swooshes/flybys, `start` for continuous energy.
-- **Cross-library without lock-in:** Compare authorized sources in one round (Epidemic Sound, Sonniss, ChatCut, or local folders via built-in host adapters, native tools, or `studio.py search`).
+- **Cross-library without lock-in:** Compare authorized sources in one round (Epidemic Sound, Sonniss, ChatCut, or local folders via the search helper, native tools, or `studio.py search`).
 - **Protected stems stay untouched:** `preserve`, `music.locked`, and `locked_stems` keep approved audio locked.
-- **No fake passes:** `audit.json` and `mono-check.wav` catch timing drift, clipping, and phase issues—they never count as real listening approval.
+- **No fake passes:** `audit.json` catches timing drift, clipping, and phase issues automatically, while `mono-check.wav` lets you hear a small-speaker mono check (185–6200 Hz)—neither replaces listening through the full video or testing real phones.
 
 ---
 
 ## Copy-Paste Prompts
 
 - **Full VFX + local SFX folder:** `Use video-edit-sound-director on clip.mp4. My local SFX folder is ./sfx (also search any connected libraries). Spot every frame first, audition candidates before picking, sync bgm.wav with impact ducking if given, render a new MP4, and tell me what you actually listened to.`
+- **New instrumental score + SFX:** `Use video-edit-sound-director on clip.mp4. Commission a new instrumental score via my authorized Sound plugin (stop and tell me if none is connected), beat-align it to key hits, layer SFX from ./sfx, and deliver the final MP4.`
 - **Combat:** `Use video-edit-sound-director on fight.mp4. Separate misses, blocks, parries, hits, and landings frame-by-frame first, align impacts to real contact frames instead of snapping to beats, and verify mono clarity.`
-- **Spot edit only:** `Use video-edit-sound-director on ui.mp4. Keep original audio (source: "preserve"), no remaster, and add just one clean click on the frame the button lights up.`
-- **Swap one layer, lock music:** `Use video-edit-sound-director on beam.mp4. Lock approved-score.wav (music.locked: true) and shared-effects.wav (locked_stems), replace only the beam layer, and verify unchanged stems.`
-- **Analysis only:** `Use video-edit-sound-director on clip.mp4 to list exact action frames with visual evidence and attack/peak alignment. Do not render.`
+- **Spot edit / swap one layer:** `Use video-edit-sound-director on beam.mp4. Lock approved-score.wav (music.locked: true) and shared-effects.wav (locked_stems)—or use source: "preserve" for a single UI click—replace only the target layer, no remaster, and verify unchanged stems.`
+- **Analysis or blind QA only:** `Use video-edit-sound-director on clip.mp4 to list exact action frames with visual evidence and attack/peak alignment (do not render)—or run an independent 0–10 blind review on candidate.mp4 against the original clip.`
 
 ---
 
@@ -86,7 +88,8 @@ entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
 docs_lang: zh-TW # Reply in user's language (note: review.md specifies zh-TW for red-team reports)
 cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
-trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
+capability_degrade: "If host lacks audio, vision, or exec, report exact gap and mark those checks unverified—never fake them"
+trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-commissioning, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
 ```
@@ -126,30 +129,38 @@ Always pass `-B` so Python doesn't drop `__pycache__` into `<SKILL>`. Use `pytho
 
 ---
 
-## Minimal Configs, Presets & JS Helper
+## Minimal `plan.json` & Presets
 
-- **Minimal `plan.json`** *(240-frame clip example: swap `239` for `frames - 1`; audio paths are relative to `plan.json`. Silent video? Use `"source": "silent"`. Two+ cues on one `heroes` frame? Mark exactly one `"primary": true`.)*:
-  ```json
-  {
-    "source": "preserve",
-    "heroes": [38],
-    "platform": "X",
-    "coverage": [[0, 37, "keep original", []], [38, 38, "bow release", ["string"]], [39, 239, "keep original", []]],
-    "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "dry bowstring snap", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
-  }
-  ```
-- **`source` & lock rules:** Four modes—`preserve`, `replace`, `silent` (stops if input has audio), `remix` (allows `original_gain_db`). `vfx.py` defaults to `preserve`, but always write `"source"` explicitly if you run `studio.py check`. With any locked track, `remaster: true`, `source: "remix"`, and all stem processing fields (even `duck_db: 0`) are rejected; whenever `remaster: false`, omit `target_lufs`.
-- **Locked music / stems snippet:** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *(if the input video already contains that music or old mix, set `"source": "replace"`—or `"silent"` for silent video—so tracks don't double up)*.
+Start small—here's a 240-frame clip keeping its original audio and adding one dry bow release on frame `38` *(swap `239` for `frames - 1`; paths are relative to `plan.json`; silent video uses `"source": "silent"`; 2+ cues on one `heroes` frame need one `"primary": true`)*:
+
+```json
+{
+  "source": "preserve",
+  "heroes": [38],
+  "platform": "X",
+  "coverage": [[0, 37, "keep original", []], [38, 38, "bow release", ["string"]], [39, 239, "keep original", []]],
+  "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "dry bowstring snap", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
+}
+```
+
+- **`source` & locks in plain English:** Four modes—`preserve`, `replace`, `silent` (stops if video has audio), `remix` (needs original audio, allows `original_gain_db` from `−24` to `+12 dB`). Always write `"source"` explicitly if you plan to run `studio.py check`. A video with audio under `preserve` counts as a locked track too (just like `music.locked` / `locked_stems`) and flips `remaster` to `false` automatically—so skip `target_lufs`, `remaster: true`, `source: "remix"`, and stem processing fields (even `duck_db: 0`). Without locks, `remaster` defaults to `true` at `−14 LUFS` (`−30` to `−10`).
+- **Platform presets:** `X` (`192 kbps` / `−1.5 dBTP`) · `YouTube` / `YouTube Shorts` (`384 kbps` / `−1.0 dBTP`) · `local` (`320 kbps` / `−1.0 dBTP`) · `custom` (needs `aac_kbps` `128–384`, `peak_dbtp` `−6` to `−1`, and `delivery_note`).
+
+<details>
+<summary>Advanced configs & JS search helper (for automation / Agent hosts)</summary>
+
+- **Locked music / stems snippet:** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *(if the input video already contains that music or old mix, switch `"source"` to `"replace"`—or `"silent"` for silent clips—so tracks don't double up)*.
 - **Minimal `select.json`** *(for `audition`; exact 4 keys, paths relative to file)*: `[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
-- **Matching `brief.json`** *(pairs with `plan.json` above for `studio.py check`)*: `{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","bow release"]]}`. Use normalized `platform` (`x`/`youtube`/`local`/`custom`) and `music` (`none`/`existing`/`locked`/`new`). When `music:"new"`, add `original` (relative to `brief.json`), `receipt`, `edit`, and ≥2 strictly increasing `accents: [[frame, sec, "why"], ...]` (`sec` = heard time on the final `music-pre.wav` timeline).
-- **Platform presets:** `X` (`192 kbps` / `−1.5 dBTP`) · `YouTube` / `YouTube Shorts` (`384 kbps` / `−1.0 dBTP`) · `local` (`320 kbps` / `−1.0 dBTP`) · `custom` (requires `aac_kbps` `128–384`, `peak_dbtp` `−6` to `−1`, and `delivery_note`).
-- **JS catalog helper ([`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)):** A read-only function expression evaluated inside JS tool-calling Agent hosts (not a standalone Node CLI). `inspect: true` scans your whole tool catalog for candidates, while built-in query runners cover Higgsfield (Codex MCP), ChatCut MCP, and a manually supplied Windows `find_sfx.py` path (pass `null` if unused). Hook direct Epidemic Sound or other libraries via `libraries` adapters, native host tools, or `studio.py search` (`1–32` distinct `needs` per search call):
+- **Matching `brief.json`** *(pairs with `plan.json` above for `studio.py check`)*: `{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","bow release"]]}`. Use lowercase `platform` (`x`/`youtube`/`local`/`custom`) and `music` (`none`/`existing`/`locked`/`new`). With `music:"new"`, add `original` (relative to `brief.json`), `receipt`, `edit`, and ≥2 increasing `accents: [[frame, sec, "why"], ...]` (`sec` = heard time on the final `music-pre.wav` video timeline).
+- **JS catalog helper ([`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)):** Load and evaluate this file inside a JS tool-calling Agent host (don't run it as a standalone Node CLI). `inspect: true` scans your whole tool catalog for candidates, while built-in query runners cover Higgsfield (Codex MCP), ChatCut MCP, and a manually passed absolute Windows `find_sfx.py` path (needs `tools.exec_command`; pass `null` if unused). Plug in direct Epidemic Sound or other sources via `libraries` adapters, native host tools, or `studio.py search` (`1–32` distinct `needs` per search call):
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
   await searchLibraries({ catalog: ALL_TOOLS, tools, sonniss: null, libraries: [], online: true, epidemic: true, chatcut: true, needs: [{ key: "swing", query: "short sword swing", local: "sword" }] });
   ```
 - **Full schemas:** [`production.md`](skills/video-edit-sound-director/references/production.md) (`plan.json` / `music.beats` / locks) · [`combat.md`](skills/video-edit-sound-director/references/combat.md) (`actions`) · [`independent.md`](skills/video-edit-sound-director/references/independent.md) (`brief.json`) · [`sources.md`](skills/video-edit-sound-director/references/sources.md) (JS adapters).
+
+</details>
 
 ---
 

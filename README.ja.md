@@ -8,7 +8,7 @@
 
 ゲームの技動画に効果音をつけたら、なんか全部ちょっと遅れて聞こえる…ってことない？だいたい「光った結果のフレーム」に合わせてて、本当に起きた瞬間を外してるだけ。
 
-このオープンソース **Agent Skill** は、短尺のゲーム VFX・バトル・トレーラー向けに本物の効果音制作の段取りを AI に教えるセット。全フレーム見て原因を拾う → 使える音源をまとめて検索 → ちゃんと試聴 → ローカルでミックス → 聴き直して納品、まで一気に回せる。*（手順とローカル補助ツールだけ。動画と利用権のある音は自前で用意してね。著作権つきの効果音・BGM・モデル重みは一切なし。）*
+このオープンソース **Agent Skill** は、短尺のゲーム VFX・バトル・トレーラー向けに本物の効果音制作の段取りを AI に教えるセット。全フレーム見て原因を拾う → 使える音源をまとめて検索 → 音量を揃えてちゃんと試聴 → ローカルでミックス → 聴き直して納品、まで一気に回せる。*（手順とローカル補助ツールだけ。動画と利用権のある音は自前で用意してね。著作権つきの効果音・BGM・モデル重みは一切なし。）*
 
 ---
 
@@ -19,6 +19,8 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 ```
 
 特定のツールだけ狙うなら `-a antigravity` / `-a codex` / `-a claude-code` / `-a cursor` / `-a opencode` / `-a zcode` を追加。今のプロジェクトだけなら `-g` を外す。更新は `npx skills update video-edit-sound-director -g`、削除は `npx skills remove video-edit-sound-director -g`。
+
+**AI が音を聴けない環境だとどうなる？** 全自動ループには「コマンド実行＋画像確認＋音声再生」が要る。音を直接聴けない環境（Cursor・Claude Code・Codex・OpenCode など）でも、全フレーム確認・横断検索・`listen.wav` 作成・`preview.mp4`＋`mono-check.wav`＋`audit.json` 書き出しはそのまま動いて、聴感チェックだけ正直に「未検証」と出して人間へ渡す——聴いたフリは絶対にしない。
 
 **ローカル実行に要るもの** *（テキスト相談だけならスルーで OK）*：Python `3.10+`、NumPy `1.22+`、Pillow（足りなければ `pip install numpy pillow`）、FFmpeg & FFprobe `6+`（パス指定は絶対ディレクトリで `VFX_FFMPEG_DIR`）。まずはサクッと読み取り専用の動作確認：
 
@@ -50,7 +52,7 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 - **PC に効果音フォルダがある場合：** プロンプトでフォルダのパスを教えるだけ（例：`手元の効果音は D:\MySFX にあるよ` や `./sfx`）。プライバシー保護のため、AI はドライブ全体やホーム／ダウンロードを勝手にスキャンしない。手動で 1 本ずつ選ぶ必要はなく、AI が `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a` を再帰検索して試聴・切り出しまでやる*（`001.wav` より `bow_snap.wav` みたいに内容が分かる名前だと探しやすくなる）*。
 - **オンラインプラグインや検索スキルを連携済みの場合：** 毎回名前を指定しなくて OK。AI が連携中のライブラリ（Epidemic Sound・Higgsfield・ChatCut・`sonniss-sfx-finder`）を自動で拾って同じターンで比較する。ローカル限定にしたい・有料枠を使いたくない時だけ伝えよう。
-- **動画や使いたい BGM がある場合：** 動画のパス（拍合わせしたい曲があれば BGM ファイルのパスも、元音声を残すならその旨）をそのまま渡せば OK。
+- **BGM や元音声：** 動画のパス（拍合わせしたい曲があれば BGM パスも、元音声を残すならその旨）をそのまま渡す。**完全新作のインスト BGM** を作らせたい時は、許可済みの Sound 生成プラグインがつながっている環境だけ対応——無ければ古い曲やビープ音でごまかさず素直に報告する。
 
 ---
 
@@ -62,19 +64,19 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
 - **音のタイプで合わせ方を変える：** 打撃・弦は `attack`、風切りは `peak`、持続エネルギーは `start`。
-- **1 つの音源に縛られない：** 今使える利用権のあるライブラリ（Epidemic Sound・Sonniss・ChatCut・ローカルフォルダ）を同じターンで比較。内蔵アダプタ・ネイティブツール・`studio.py search` を使い分ける。
+- **1 つの音源に縛られない：** 今使える利用権のあるライブラリ（Epidemic Sound・Sonniss・ChatCut・ローカルフォルダ）を同じターンで比較。検索ヘルパー・ネイティブツール・`studio.py search` を使い分ける。
 - **触らない音はロック：** `preserve`・`music.locked`・`locked_stems` で OK 済みのトラックを無傷で守る。
-- **ごまかし無し：** `audit.json` と `mono-check.wav` はズレ・音割れ・位相崩れを弾くためのもの。耳での確認は飛ばさない。
+- **ごまかし無し：** `audit.json` がズレ・音割れ・位相崩れを自動チェックし、`mono-check.wav` で小型スピーカー向けモノラル（185–6200 Hz）を聴き比べできる——どちらも本編を耳で聴き通す代わりにはしない。
 
 ---
 
 ## コピペで使えるプロンプト
 
 - **VFX フル制作＋手元フォルダ：** `video-edit-sound-director で clip.mp4 に効果音をつけて。手元の効果音フォルダは ./sfx（連携中の利用権のある音源もまとめて検索して）。全フレーム確認→試聴して選定、bgm.wav を渡したら拍合わせ＆ダッキングもして新しい MP4 を書き出し、実際に聴いた箇所も教えて。`
+- **新作 BGM 制作＋効果音：** `video-edit-sound-director で clip.mp4 を仕上げて。許可済みの Sound プラグインで新しいインスト BGM を作って拍合わせし（未連携なら止めて教えて）、./sfx から効果音を重ねて書き出して。`
 - **バトル動画：** `video-edit-sound-director で fight.mp4 を仕上げて。空振り・ガード・パリィ・ヒット・着地をフレームごとに分け、打撃は拍に吸わせず接触フレームに合わせ、モノラルでも聞き取れるか確認して。`
-- **1 音だけ足す：** `video-edit-sound-director で ui.mp4 を編集。元の音はそのまま（source: "preserve"）、リマスターなしでボタンが光るフレームだけ決定音を 1 発足して。`
-- **BGM ロックで 1 層だけ差し替え：** `video-edit-sound-director で beam.mp4 を編集。approved-score.wav（music.locked: true）と shared-effects.wav（locked_stems）をロックして、ビーム層だけ差し替えて元ステムが無傷か確認して。`
-- **分析だけ：** `video-edit-sound-director で clip.mp4 の動作フレーム・画面根拠・attack/peak の合わせ方だけ一覧にして。書き出し不要。`
+- **1 音追加／BGM ロック差し替え：** `video-edit-sound-director で beam.mp4 を編集。approved-score.wav（music.locked: true）と shared-effects.wav（locked_stems）をロック（UI 1 音追加だけなら source: "preserve"）、対象層だけ差し替え＆リマスターなしで元ステム無傷か確認して。`
+- **分析のみ／ブラインド審査：** `video-edit-sound-director で clip.mp4 の動作フレーム・画面根拠・attack/peak の合わせ方だけ一覧にして（書き出し不要）——または candidate.mp4 を元動画と独立 0〜10 点ブラインド審査して。`
 
 ---
 
@@ -86,7 +88,8 @@ entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
 docs_lang: zh-TW # 返答は会話言語に合わせる（注：review.md のレッドチーム報告書規定は繁体字中国語）
 cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
-trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
+capability_degrade: "If host lacks audio, vision, or exec, report exact gap and mark those checks unverified—never fake them"
+trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-commissioning, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
 ```
@@ -126,30 +129,38 @@ local_tool_range_sec: [0.5, 60]
 
 ---
 
-## 最小設定・プリセット・JS ヘルパー
+## 最小 `plan.json` と配信プリセット
 
-- **最小 `plan.json`** *（240 フレーム動画の例：`239` は最終フレームに差し替え。音パスは `plan.json` からの相対。無音動画は `"source": "silent"` を使い、同じ `heroes` フレームに 2 層以上置くときは 1 つだけ `"primary": true` をつける。）*：
-  ```json
-  {
-    "source": "preserve",
-    "heroes": [38],
-    "platform": "X",
-    "coverage": [[0, 37, "元音声そのまま", []], [38, 38, "矢リリース", ["string"]], [39, 239, "元音声そのまま", []]],
-    "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "乾いた弦リリース", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
-  }
-  ```
-- **`source` とロックのルール：** 4 モードは `preserve`・`replace`・`silent`（音声ありだと停止）・`remix`（`original_gain_db` 許可）。`vfx.py` は省略時 `preserve` だけど、**`studio.py check` を回すなら `"source"` を必ず明記する**。ロック対象がある時は `remaster: true`・`source: "remix"` と処理系フィールド全般（`duck_db: 0` も含む）が NG、`remaster: false` の時は `target_lufs` を書かない。
+まずは小さく試そう——240 フレーム動画の元音声を残しつつ、38 フレーム目にだけ弓弦リリース音を 1 発足す例*（`239` は最終フレームに差し替え。音パスは `plan.json` 相対。無音動画は `"source": "silent"`、同じ `heroes` フレームに 2 層以上置くときは 1 つだけ `"primary": true`）*：
+
+```json
+{
+  "source": "preserve",
+  "heroes": [38],
+  "platform": "X",
+  "coverage": [[0, 37, "元音声そのまま", []], [38, 38, "矢リリース", ["string"]], [39, 239, "元音声そのまま", []]],
+  "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "乾いた弦リリース", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
+}
+```
+
+- **ざっくり `source` とロック規則：** 4 モードは `preserve`・`replace`・`silent`（音声ありだと停止）・`remix`（元音声あり必須、`−24`〜`+12 dB` の `original_gain_db` 可）。`studio.py check` を回すなら `"source"` を必ず書く。音声つき動画の `preserve` 自体もロック扱い（`music.locked`／`locked_stems` と同じ）で自動的に `remaster: false` になるから、`target_lufs`・`remaster: true`・`source: "remix"` や処理フィールド（`duck_db: 0` も含む）は書かないこと。ロック無し時は既定 `remaster: true`・目標 `−14 LUFS`（`−30`〜`−10`）。
+- **配信プリセット：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（`aac_kbps` `128–384`・`peak_dbtp` `−6`〜`−1`・`delivery_note` 必須）。
+
+<details>
+<summary>詳細設定＆JS 検索ヘルパー（自動化／Agent ホスト連携向け）</summary>
+
 - **BGM／ステムロックの 1 行例：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *（元動画にその曲や旧ミックスがすでに入っているなら `"source"` を `"replace"` に、無音動画なら `"silent"` にして二重重ねを防ぐ）*。
 - **最小 `select.json`** *（`audition` 用。4 キー固定、パスはこのファイル基準）*：`[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
-- **セットの `brief.json`** *（上の `plan.json` と組で `studio.py check` に渡す）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","矢リリース"]]}`。`platform` は正規値 `x`/`youtube`/`local`/`custom`、`music` は `none`/`existing`/`locked`/`new`。`music:"new"` なら `original`（`brief.json` 相対）・`receipt`・`edit` と昇順 2 件以上の `accents: [[frame, sec, "why"], ...]`（`sec` は最終 `music-pre.wav` 動画時間軸で聴こえる秒数）も必須。
-- **配信プリセット：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（`aac_kbps` `128–384`・`peak_dbtp` `−6`〜`−1`・`delivery_note` 必須）。
-- **JS カタログヘルパー（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** JS ツール対応の Agent ホスト内で読み込む読み取り専用の関数式で、Node 単体の CLI としては動かない。`inspect: true` はツールカタログ全体から候補を拾い、**内蔵クエリ実行**が効くのは Higgsfield（Codex MCP）・ChatCut MCP・手動で渡す Windows `find_sfx.py`（未導入なら `null`）のみ。直結 Epidemic Sound や他音源は `libraries` アダプタ・ネイティブツール・`studio.py search` でつなぐ（1 回の検索は `1〜32` 件の `needs`）：
+- **セットの `brief.json`** *（上の `plan.json` と組で `studio.py check` に渡す）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","矢リリース"]]}`。`platform` は小文字の `x`/`youtube`/`local`/`custom`、`music` は `none`/`existing`/`locked`/`new`。`music:"new"` なら `original`（`brief.json` 相対）・`receipt`・`edit` と時間順 2 件以上の `accents: [[frame, sec, "why"], ...]`（`sec` は最終 `music-pre.wav` 動画時間軸で聴こえる秒数）も必須。
+- **JS カタログヘルパー（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** JS ツール対応の Agent ホスト内で読み込んで使う読み取り専用ヘルパーで、Node 単体の CLI では動かない。`inspect: true` はツール一覧全体から候補を探し、内蔵クエリ実行が効くのは Higgsfield（Codex MCP）・ChatCut MCP・手動で渡す Windows `find_sfx.py` 絶対パス（要 `tools.exec_command`、未導入なら `null`）のみ。直結 Epidemic Sound や他音源は `libraries` アダプタ・ネイティブツール・`studio.py search` でつなぐ（1 回の検索は `1〜32` 件の `needs`）：
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
   await searchLibraries({ catalog: ALL_TOOLS, tools, sonniss: null, libraries: [], online: true, epidemic: true, chatcut: true, needs: [{ key: "swing", query: "short sword swing", local: "sword" }] });
   ```
 - **全スキーマ詳細：** [`production.md`](skills/video-edit-sound-director/references/production.md)（`plan.json` / `music.beats` / ロック）· [`combat.md`](skills/video-edit-sound-director/references/combat.md)（`actions`）· [`independent.md`](skills/video-edit-sound-director/references/independent.md)（`brief.json`）· [`sources.md`](skills/video-edit-sound-director/references/sources.md)（JS アダプタ）。
+
+</details>
 
 ---
 

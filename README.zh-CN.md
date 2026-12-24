@@ -6,7 +6,7 @@
 
 [English](./README.md) · [繁體中文](./README.zh-TW.md) · **简体中文** · [日本語](./README.ja.md)
 
-给游戏特效配音，结果每一拳听起来都像慢半拍？通常不是手慢，是因为画面上最亮的闪白只是“结果”，不是动作真正开始的那一帧。
+给游戏特效配音，结果每一下听起来都像慢半拍？通常不是手慢，是因为画面上最亮的闪白只是“结果”，不是动作真正开始的那一帧。
 
 这套开源 **Agent Skill** 让 AI 按真正音效师的路子处理游戏特效、打斗和预告短片配音：先一帧一帧找起因、把能连的音效库一起搜完、拉齐音量真试听、本地混音，最后自己听过再交片。*（只含流程和本地小工具——视频和有授权的音频要自备，里面没有版权音效、配乐或模型权重。）*
 
@@ -19,6 +19,8 @@ npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edi
 ```
 
 指定单个工具加 `-a antigravity`、`-a codex`、`-a claude-code`、`-a cursor`、`-a opencode` 或 `-a zcode`；只装当前项目去掉 `-g`。更新用 `npx skills update video-edit-sound-director -g`，卸载用 `npx skills remove video-edit-sound-director -g`。
+
+**你的 AI 听不了声音怎么办？** 完整闭环需要宿主能“跑命令＋看帧图＋听声音”。就算用的是不能直接听音的工具（比如 Cursor、Claude Code、Codex、OpenCode），它照样能逐帧标点、跨库搜材、拼出 `listen.wav` 试听带、混出 `preview.mp4`＋`mono-check.wav`＋`audit.json`，并如实标明听感“未验证”交给你亲耳确认，绝不假装听过。
 
 **本地离线工具依赖** *（只做文字规划可跳过）*：Python `3.10+`、NumPy `1.22+`、Pillow（缺包跑 `pip install numpy pillow`），以及 FFmpeg & FFprobe `6+`（要指定路径可用绝对目录设 `VFX_FFMPEG_DIR`）。跑一遍只读体检：
 
@@ -48,9 +50,9 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 
 不用折腾导入，按你手头有的东西直接跟 AI 说就行：
 
-- **自己电脑里有一整个音效文件夹：** 直接在提示词告诉 AI 路径（比如“我的音效库在 `D:\MySFX`”或 `./sfx`）。为了隐私，AI 不会自己乱翻整块硬盘、家目录或下载文件夹。你不用手动挨个挑——AI 会递归扫描 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，自己试听再挑出最合适的片段*（清晰的目录或文件名像 `bow_snap.wav` 比 `001.wav` 好搜很多）*。
+- **自己电脑里有一整个音效文件夹：** 直接在提示词告诉 AI 路径（比如“我的音效库在 `D:\MySFX`”或 `./sfx`）。为了隐私，AI 不会自己乱翻整块硬盘、用户目录或下载文件夹。你不用手动挨个挑——AI 会递归扫描 `.wav`/`.aif`/`.aiff`/`.flac`/`.ogg`/`.mp3`/`.m4a`，自己试听再挑出最合适的片段*（清晰的目录或文件名像 `bow_snap.wav` 比 `001.wav` 好搜很多）*。
 - **接了在线插件或音效搜索技能：** 不用每次特意点名！AI 会自动发现当前连上的库（Epidemic Sound、Higgsfield、ChatCut、`sonniss-sfx-finder`）同轮一起比——除非你想限定只用本地、只用某一家，或不花付费额度才需要说明。
-- **有自己的视频或配乐文件：** 直接把视频路径（要跟着配乐卡点就一并给音乐文件路径，或说“保留原音”）发给它就行。
+- **配乐与原音：** 直接把视频路径（要跟着配乐卡点就一并给音乐文件路径，或说“保留原音”）发给它。想让 AI 委制一首**全新无人声配乐**？得宿主接了已授权的 Sound 生成插件才行——没接的话 AI 会直接说明缺口，不会拿旧歌充数或硬写蜂鸣音。
 
 ---
 
@@ -62,19 +64,19 @@ python -B "$HOME/.agents/skills/video-edit-sound-director/scripts/vfx.py" doctor
 ```
 
 - **按声音性格对齐：** 撞击／松弦对 `attack`，过风／掠过对 `peak`，持续能量对 `start`。
-- **不绑死单一音源：** 同轮对比手头可用的授权来源（Epidemic Sound、Sonniss、ChatCut 或本地文件夹，按环境走内置 adapter、原生工具或 `studio.py search`）。
+- **不绑死单一音源：** 同轮对比手头可用的授权来源（Epidemic Sound、Sonniss、ChatCut 或本地文件夹，按环境走搜索助手、原生工具或 `studio.py search`）。
 - **不想动的轨直接锁死：** `preserve`、`music.locked`、`locked_stems` 把过关的音轨锁住，谁都不许乱改。
-- **不糊弄验收：** `audit.json` 和 `mono-check.wav` 负责抓延迟、爆音和抵消，但永远不能拿来冒充“我听过了”。
+- **不糊弄验收：** `audit.json` 自动抓延迟、爆音和抵消，`mono-check.wav` 帮你用限频单声道（185–6200 Hz）模拟小喇叭实听——两个都不能拿来冒充整片听过或真手机没问题。
 
 ---
 
 ## 直接抄的提示词
 
 - **完整特效＋本地音效库：** `用 video-edit-sound-director 给 clip.mp4 配音，我的本地音效文件夹在 ./sfx（有连其他授权音效库也一起搜）。先逐帧找动作并试听选材，有给 bgm.wav 就卡点让位，导出新 MP4 并告诉我你实际听了哪些段落。`
+- **委制新配乐＋音效：** `用 video-edit-sound-director 处理 clip.mp4：用我已授权的 Sound 插件生成一首全新无人声配乐并卡点（没接插件就停下来告诉我），再从 ./sfx 挑音效分层混出成片。`
 - **打斗片段：** `用 video-edit-sound-director 处理 fight.mp4：先逐帧分清挥空、格挡、弹反、命中和落地，打击紧贴接触帧别硬吸鼓点，并检查单声道清不清楚。`
-- **只补一声：** `用 video-edit-sound-director 处理 ui.mp4：原音完全保留（source: "preserve"）、不重做母带，只在按钮亮起那一帧加一声确认音。`
-- **锁配乐只换一层：** `用 video-edit-sound-director 处理 beam.mp4：锁住 approved-score.wav（music.locked: true）和 shared-effects.wav（locked_stems），只换掉光束层并确认原分轨没被改动。`
-- **只分析不导出：** `用 video-edit-sound-director 看完 clip.mp4，列出精确动作帧、画面证据和 attack/peak 对法就行，不要渲染视频。`
+- **只补一声／锁配乐换一层：** `用 video-edit-sound-director 处理 beam.mp4：锁住 approved-score.wav（music.locked: true）和 shared-effects.wav（locked_stems）——或单纯补按钮音就用 source: "preserve"——只换目标层、不重做母带并确认原分轨没变。`
+- **只分析或独立盲审：** `用 video-edit-sound-director 看完 clip.mp4，列出精确动作帧、画面证据和 attack/peak 对法就行（不要渲染）——或对 candidate.mp4 与原片做独立 0–10 分盲审。`
 
 ---
 
@@ -86,7 +88,8 @@ entrypoint: skills/video-edit-sound-director/SKILL.md
 install: "npx skills add 00vchannel/video-edit-sound-director-00vchannel --skill video-edit-sound-director -g"
 docs_lang: zh-TW # 回复跟随用户对话语言（注：review.md 红队报告条款规定用繁体中文）
 cli_io: "vfx.py & studio.py: json-stdout / strict-allowlist / non-zero stderr (validation uses Stopped: ...); check.py: plain-text diagnostics"
-trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-sync, stem-locked-edit, audio-qa]
+capability_degrade: "If host lacks audio, vision, or exec, report exact gap and mark those checks unverified—never fake them"
+trigger: [game-vfx, combat, action-short, rhythm-trailer, cross-library-sfx-search, sfx-layering, instrumental-score-commissioning, instrumental-score-sync, stem-locked-edit, audio-qa]
 exclude: [dialogue-only, voiceover-only, music-only]
 local_tool_range_sec: [0.5, 60]
 ```
@@ -126,30 +129,38 @@ local_tool_range_sec: [0.5, 60]
 
 ---
 
-## 最小配置、平台预设与 JS 助手
+## 最小 `plan.json` 和平台预设
 
-- **最小 `plan.json`** *（这里按 240 帧视频示范，把 `239` 换成最后一帧；音频路径相对 `plan.json`。原片没声音改填 `"source": "silent"`；同一个 `heroes` 帧放 2 层以上时，只标唯一一个 `"primary": true`。）*：
-  ```json
-  {
-    "source": "preserve",
-    "heroes": [38],
-    "platform": "X",
-    "coverage": [[0, 37, "保留原音", []], [38, 38, "放箭", ["string"]], [39, 239, "保留原音", []]],
-    "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "松弦干声", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
-  }
-  ```
-- **`source` 与锁轨规则：** 四种模式为 `preserve`、`replace`、`silent`（遇原音即停）、`remix`（可调 `original_gain_db`）。`vfx.py` 省略时默认 `preserve`，但**后面要跑 `studio.py check` 必须明写 `"source"`**。只要有锁定声部，就禁设 `remaster: true`、`source: "remix"`，锁轨上也不能写任何处理参数（连 `duck_db: 0` 都不行）；凡是 `remaster: false` 都别写 `target_lufs`。
+从最小的开始就行——这份 240 帧示例保留原片声音、只在第 `38` 帧加一声松弦*（`239` 换成最后一帧；音频路径相对 `plan.json`；无声原片改 `"source": "silent"`；同一个 `heroes` 帧放 2 层以上只标唯一一个 `"primary": true`）*：
+
+```json
+{
+  "source": "preserve",
+  "heroes": [38],
+  "platform": "X",
+  "coverage": [[0, 37, "保留原音", []], [38, 38, "放箭", ["string"]], [39, 239, "保留原音", []]],
+  "cues": [{"file": "bow.wav", "frame": 38, "role": "string", "why": "松弦干声", "duration": 0.42, "in_ms": 130, "align": "attack", "db": -13}]
+}
+```
+
+- **白话讲 `source` 和锁轨：** 四种模式是 `preserve`、`replace`、`silent`（遇原音就停）、`remix`（原片须有音轨，可调 `−24` 到 `+12 dB` 的 `original_gain_db`）。后面要跑 `studio.py check` 务必明写 `"source"`。有原音的视频配 `preserve` 本身就算锁轨（跟 `music.locked`／`locked_stems` 一样），会自动切 `remaster: false`，所以别写 `target_lufs`、`remaster: true`、`source: "remix"` 或任何处理参数（连 `duck_db: 0` 都禁）；无锁轨时默认 `remaster: true`、目标 `−14 LUFS`（可调 `−30` 到 `−10`）。
+- **平台预设：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 到 `−1` 与 `delivery_note`）。
+
+<details>
+<summary>进阶配置与 JS 搜索助手（给自动化／Agent 宿主集成用）</summary>
+
 - **锁配乐／分轨一行写法：** `"music":{"file":"score.wav","locked":true},"locked_stems":[{"role":"shared","file":"fx.wav"}]` *（原片如果已经混进这些音乐或旧声音，记得把 `"source"` 改成 `"replace"`——无声原片用 `"silent"`——才不会重叠爆掉）*。
 - **最小 `select.json`** *（给 `audition`，固定 4 个字段，路径相对该文件）*：`[{"id":"A","file":"bow.wav","start":0.15,"seconds":0.58}]`
-- **配套 `brief.json`** *（对应上方 `plan.json`，给 `studio.py check`）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","放箭松弦"]]}`。`platform` 限填规范值 `x`/`youtube`/`local`/`custom`，`music` 有 `none`/`existing`/`locked`/`new` 四种。用 `music:"new"` 时另补 `original`（相对 `brief.json`）、`receipt`、`edit`，加 ≥2 条递增 `accents: [[frame, sec, "why"], ...]`（`sec` 是最终 `music-pre.wav` 视频轴上的实听秒数）。
-- **平台预设：** `X`（`192 kbps` / `−1.5 dBTP`）· `YouTube`／`YouTube Shorts`（`384 kbps` / `−1.0 dBTP`）· `local`（`320 kbps` / `−1.0 dBTP`）· `custom`（必填 `aac_kbps` `128–384`、`peak_dbtp` `−6` 到 `−1` 与 `delivery_note`）。
-- **JS 目录助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 给支持 JS 工具的 Agent 宿主加载执行的只读函数，不能直接用 Node 当 CLI 跑。`inspect: true` 会通用扫描整个工具目录找候选，但**内置能直接查**的只有 Higgsfield（Codex MCP）、ChatCut MCP 和手动传入的 Windows `find_sfx.py`（未装传 `null`）；要接直连 Epidemic Sound 或其他库，改走 `libraries` adapter、原生工具或 `studio.py search`（每次搜索限 `1–32` 组 `needs`）：
+- **配套 `brief.json`** *（对应上方 `plan.json`，给 `studio.py check`）*：`{"platform":"x","source":"preserve","music":"none","events":[[38,"attack","放箭松弦"]]}`。`platform` 用小写 `x`/`youtube`/`local`/`custom`，`music` 有 `none`/`existing`/`locked`/`new` 四种。用 `music:"new"` 时另补 `original`（相对 `brief.json`）、`receipt`、`edit`，加 ≥2 条往后排的 `accents: [[frame, sec, "why"], ...]`（`sec` 是最终 `music-pre.wav` 视频轴上听到的秒数）。
+- **JS 目录助手（[`scripts/search-libraries.js`](skills/video-edit-sound-director/scripts/search-libraries.js)）：** 放进支持 JS 工具的 Agent 宿主里加载执行，不能直接拿 Node 当 CLI。`inspect: true` 会扫整个工具目录找候选，但内置能直接查的只有 Higgsfield（Codex MCP）、ChatCut MCP 和手动传入的 Windows `find_sfx.py` 绝对路径（需 `tools.exec_command`，未装传 `null`）；直连 Epidemic Sound 或其他库改走 `libraries` adapter、原生工具或 `studio.py search`（每次搜索限 `1–32` 组 `needs`）：
   ```js
   const searchLibraries = /* evaluate scripts/search-libraries.js */;
   await searchLibraries({ catalog: ALL_TOOLS, tools, inspect: true });
   await searchLibraries({ catalog: ALL_TOOLS, tools, sonniss: null, libraries: [], online: true, epidemic: true, chatcut: true, needs: [{ key: "swing", query: "short sword swing", local: "sword" }] });
   ```
 - **完整字段看这里：** [`production.md`](skills/video-edit-sound-director/references/production.md)（`plan.json` / `music.beats` / 锁轨）· [`combat.md`](skills/video-edit-sound-director/references/combat.md)（`actions`）· [`independent.md`](skills/video-edit-sound-director/references/independent.md)（`brief.json`）· [`sources.md`](skills/video-edit-sound-director/references/sources.md)（JS adapter）。
+
+</details>
 
 ---
 
